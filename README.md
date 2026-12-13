@@ -1,0 +1,203 @@
+# Dream Team — Growth Plan (v1)
+
+Daily formation for the core leaders. Reading, audio and a daily review —
+with a shared board so everyone can see who's moving.
+
+Stack: **Flask + Postgres**, deployed on **Vercel** with a **Neon** database.
+
+---
+
+## Run it locally
+
+```bash
+# 1. A Postgres database (any of these)
+#    - Neon free tier (fastest): https://neon.tech
+#    - local: createdb dreamteam
+#
+# 2. Configure
+cp .env.example .env        # then edit DATABASE_URL and SECRET_KEY
+export $(grep -v '^#' .env | xargs)
+
+# 3. Install + run
+pip install -r requirements.txt
+python app.py               # http://localhost:5000
+```
+
+First boot creates all tables and seeds a demo plan. Set `SEED=0` to skip seeding.
+
+**Demo logins.** Also reachable with one click from the landing page
+(*Enter as Owner* / *Enter as Member*).
+
+> **Seeding creates these demo accounts.** For production set `SEED=0`
+> before first boot, then invite real people from the admin console.
+
+| Role   | Email                  | Password   |
+|--------|------------------------|------------|
+| Owner  | admin@dreamteam.app    | dreamteam  |
+| Member | grace@dreamteam.app    | dreamteam  |
+| Member | samuel@dreamteam.app   | dreamteam  |
+| Member | ruth@dreamteam.app     | dreamteam  |
+
+---
+
+## Deploy: GitHub → Vercel → Neon
+
+Your existing GitHub + Vercel setup is the right one. The only thing that
+changed is the database: **SQLite can't work on Vercel** (serverless functions
+have a read-only filesystem; writes vanish when the function spins down), so
+we use Postgres instead.
+
+### One-time setup
+
+1. **Push this folder to GitHub.**
+   `growth.db` and `app_sqlite_backup.py` are gitignored — the old SQLite
+   file is not part of the app any more.
+
+2. **Import the repo into Vercel** (vercel.com → Add New → Project).
+   Framework preset: **Other**. No build command needed.
+
+3. **Add the database.** In the Vercel project → **Storage** → **Create**
+   → **Neon** (Postgres). Pick the region closest to you — for Lagos,
+   `eu-west` or `us-east` are the usual choices. Vercel injects
+   `DATABASE_URL` into the project automatically.
+
+4. **Set the environment variables** (Project → Settings → Environment
+   Variables). At minimum:
+
+   | Variable | Value | Why |
+   |---|---|---|
+   | `DATABASE_URL` | auto-injected by Neon | The database |
+   | `SECRET_KEY` | long random string | Signs cookies + invite links |
+   | `OWNER_EMAIL` | your email | The account you'll log in with |
+   | `OWNER_PASSWORD` | a real password | Otherwise falls back to the demo password |
+   | `SEED` | `0` | Don't ship demo data to production |
+
+   Generate a secret key with:
+   `python3 -c "import secrets;print(secrets.token_urlsafe(48))"`
+
+5. **Redeploy**, then open `https://<your-app>.vercel.app/healthz`.
+   You want `{"ok":true,"users":1,"plans":0,"demo_login":false}`.
+   `users:1` is your owner account. If `ok` is false, the error is in the
+   function logs and the message tells you which piece is missing.
+
+6. **Log in with `OWNER_EMAIL` / `OWNER_PASSWORD`** and build your first plan
+   in the admin console.
+
+### How it's wired
+
+- `api/index.py` — Vercel entrypoint. One Flask app = **one serverless
+  function**, so we're nowhere near the Hobby plan's 12-function cap.
+- `vercel.json` — routes every path to that function and bundles
+  `templates/` and `static/` into the deployment (`includeFiles`).
+- `requirements.txt` — Flask + psycopg. Vercel installs it during build.
+
+### Why the first deploy usually fails, and what was done about it
+
+Three things break a Flask-on-Vercel deploy in practice. All are handled:
+
+1. **Several instances cold-start at once against an empty database.** Each
+   tries to `CREATE TABLE`; one wins, the rest crash and the deploy looks
+   broken. Fixed with a Postgres **advisory lock** — the DDL runs once, the
+   others wait, then proceed.
+2. **Neon is slow to wake on the very first connection.** Startup now retries
+   three times with backoff instead of failing once.
+3. **Startup errors were swallowed**, producing a deploy that "succeeded" and
+   then 500'd on every page. Startup now prints `[startup] FATAL: ...` and
+   fails loudly, so the cause is in the logs rather than a mystery.
+
+Verified locally against an empty database with five simultaneous cold
+starts: 9 tables created once, exactly one owner account, no errors.
+
+### Production safety
+
+- **`SEED=0` disables demo data** — no demo accounts, no fake history.
+- **`/demo/<role>` returns 404** when `DEMO_LOGIN=0` (implied by `SEED=0`).
+  That route signs in as the first admin with no password, so it must never
+  be reachable in production.
+- **Nobody can sign up without an invite.** Production starts with exactly
+  one account; every other account is minted by you from the admin console.
+
+### After deploying
+
+- The demo accounts come from seeding. **Turn seeding off and create your
+  real accounts before inviting leaders** (see "Before real use").
+- Every push to `main` redeploys automatically.
+
+---
+
+## Access & security
+
+### Invite-only signup
+There is **no public registration**. To add a leader:
+
+1. Admin console → **Invites** → enter their email → **Create invite link**
+2. Copy the link and send it to them
+3. They open it, choose a name and password, and land on the plan
+
+Each link is **single-use**, locked to **one email address**, and can be
+**revoked** at any time. Impossible invite links return a friendly 410 page
+rather than an error.
+
+### Signed identity tokens
+Identity normally rides on a session cookie. Because preview iframes are
+cross-site, browsers drop third-party cookies — which used to make login look
+like a page reload every time. As a fallback, a **signed token** is accepted
+via `?t=` in the URL and propagated through every link.
+
+Tokens are signed with `SECRET_KEY` and bound to the user's password hash:
+
+- Tampering breaks the signature → rejected
+- Changing a password invalidates every token issued before it
+- Tokens expire after 30 days
+- A token resolves to exactly one account; it cannot be widened to another
+
+> The old `?as=<id>` parameter is **gone**. Editing the URL can no longer
+> show you another member's plan.
+
+### Late joiners
+A member who joins mid-season starts on the **current day**, never day 1.
+Their strip, backlog and stats are all measured from their join date, so
+they are never shown or judged on days that weren't theirs to complete.
+
+### Admin insights
+Admin console → **Insights** gives every member's numbers side by side:
+tasks completed this week / this month / six months, days shown up, streak
+and overall progress. Click any member for the detail view: window stats,
+a 12-week trend, day-of-week habits and their recent reviews.
+
+Each member detail opens with a **Momentum** line — this month's tasks vs last
+month's, with the percentage change and active-day shift. The insights table
+carries the same signal as a **Trend** column, so a leader who's fading shows
+up without you having to open their page. Members who joined recently read
+"new" rather than a misleading 0%.
+
+### Still open
+1. **Password reset.** No self-service recovery — an admin must reset manually.
+
+---
+
+## How data is separated
+
+- `users` — one row per person, passwords **hashed** (never stored plain).
+- `assignments` — binds a plan to a person; you control it from the admin console.
+- `progress` — keyed `(user_id, item_id)` with a **UNIQUE constraint**, so a
+  tick belongs to exactly one person.
+- `reviews` — one per `(user, plan, day)`.
+- `checkins` — the daily "I showed up" log that feeds streaks and the board.
+
+Every query filters by the acting user; admin routes are role-gated, and
+`/toggle` re-verifies plan membership before writing.
+
+---
+
+## Pages
+
+| Route | What it is |
+|---|---|
+| `/` | Landing + one-click demo entry |
+| `/join/<token>` | Invite claim page (new leaders) |
+| `/dashboard` | **Today** — today's reading, audio, activity, daily review |
+| `/plan` | Full season, day by day |
+| `/team` | The Board — standings, streaks, who logged today |
+| `/review` | All your reviews |
+| `/admin` | Plan owner: create plans, add items, assign members |

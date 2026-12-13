@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+{% block title %}{{ plan['title'] }} · Admin{% endblock %}
+{% block body %}
+<div class="wrap" style="padding-top:34px">
+  <a href="{{ url_for('admin_home') }}" style="font-size:12.5px;color:var(--muted);text-decoration:none">← All plans</a>
+
+  <div style="display:flex;justify-content:space-between;align-items:end;gap:16px;margin-top:14px;flex-wrap:wrap">
+    <div>
+      <div class="eyebrow">{{ plan['season_label'] or 'Growth Plan' }}</div>
+      <h1 class="serif page-h">{{ plan['title'] }}</h1>
+      <div class="dim" style="font-size:12.5px;margin-top:6px">
+        {{ items|length }} items · {{ assigned|length }} assigned
+        {% if plan['start_date'] %} · {{ plan['start_date'] }}{% endif %}
+        {% if plan['end_date'] %} → {{ plan['end_date'] }}{% endif %}
+      </div>
+    </div>
+    <div style="display:flex;gap:9px;align-items:center">
+      <span class="pill {{ plan['status'] }}">{{ plan['status'] }}</span>
+      <form method="post" action="{{ url_for('plan_status', plan_id=plan['id']) }}">
+        <input type="hidden" name="status" value="{{ 'archived' if plan['status']=='active' else 'active' }}">
+        <button class="btn sm ghost">{{ 'Close season' if plan['status']=='active' else 'Reopen' }}</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="split">
+    <!-- add item -->
+    <div>
+      <div class="card pad" style="margin-top:26px">
+        <h2 class="serif" style="font-size:19px;margin-bottom:18px">Add to the plan</h2>
+        <form method="post" action="{{ url_for('add_item', plan_id=plan['id']) }}">
+          <div class="row two">
+            <div class="field">
+              <label class="f">Type</label>
+              <select name="kind" required>
+                {% for k, meta in kinds.items() %}<option value="{{ k }}">{{ meta.icon }} {{ meta.label }}</option>{% endfor %}
+              </select>
+            </div>
+            <div class="field"><label class="f">Day of plan</label><input type="number" name="day" min="1" value="1"></div>
+          </div>
+          <div class="field"><label class="f">Title</label><input name="title" required placeholder="Spiritual Leadership"></div>
+          <div class="row two">
+            <div class="field"><label class="f">Author / speaker</label><input name="source" placeholder="J. Oswald Sanders"></div>
+            <div class="field"><label class="f">Link (optional)</label><input name="url" placeholder="https://..."></div>
+          </div>
+          <div class="field">
+            <label class="f">Instruction for the member</label>
+            <textarea name="note" rows="2" placeholder="Read one chapter per week and journal a sentence."></textarea>
+          </div>
+          <button class="btn gold">Add item</button>
+        </form>
+      </div>
+
+      <h2 class="serif" style="font-size:19px;margin:30px 0 14px">Current items · {{ items|length }}</h2>
+      {% for it in items %}
+        <div class="item">
+          <div style="flex:0 0 auto;width:36px;height:36px;border-radius:10px;display:grid;place-items:center;
+            font-size:15px;background:rgba(200,68,44,.11);border:1px solid rgba(200,68,44,.2)">
+            {{ kinds[it['kind']].icon }}
+          </div>
+          <div class="body">
+            <div style="display:flex;gap:9px;align-items:center;flex-wrap:wrap">
+              <span class="t">{{ it['title'] }}</span>
+              <span class="pill">Day {{ it['day'] or it['week'] }}</span>
+            </div>
+            {% if it['source'] %}<div class="meta">{{ it['source'] }}</div>{% endif %}
+            {% if it['note'] %}<div class="note">{{ it['note'] }}</div>{% endif %}
+          </div>
+          <form method="post" action="{{ url_for('delete_item', item_id=it['id']) }}"
+                onsubmit="return confirm('Remove this item? Member ticks on it will go too.')">
+            <button class="btn danger sm">Remove</button>
+          </form>
+        </div>
+      {% else %}
+        <div class="card empty"><div class="big">📚</div><p class="sub" style="margin:0">Nothing in this plan yet.</p></div>
+      {% endfor %}
+    </div>
+
+    <!-- roster -->
+    <div>
+      <div class="card pad" style="margin-top:26px">
+        <h2 class="serif" style="font-size:19px;margin-bottom:16px">Who's on this plan</h2>
+        <form method="post" action="{{ url_for('assign_members', plan_id=plan['id']) }}">
+          {% set assigned_ids = assigned|map(attribute='id')|list %}
+          <div style="display:grid;gap:11px">
+            {% for m in all_members %}
+              <label style="display:flex;align-items:center;gap:10px;font-size:14px;
+                font-weight:500;color:var(--text-soft);cursor:pointer">
+                <input type="checkbox" name="assign_to" value="{{ m['id'] }}" {{ 'checked' if m['id'] in assigned_ids }}>
+                {{ m['name'] }}
+              </label>
+            {% endfor %}
+          </div>
+          <button class="btn sm ghost" style="margin-top:16px;width:100%">Update roster</button>
+        </form>
+      </div>
+
+      <h2 class="serif" style="font-size:19px;margin:30px 0 14px">Member progress</h2>
+      {% for pm in per_member %}
+        <div class="card pad" style="padding:18px;margin-bottom:10px">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px">
+            <b style="font-size:14px">{{ pm.member['name'] }}</b>
+            <b style="font-size:13px;color:var(--gold-lite)">{{ pm.view.pct }}%</b>
+          </div>
+          <div class="bar" style="margin-top:10px"><i style="width:{{ pm.view.pct }}%"></i></div>
+          <div class="dim" style="font-size:11.5px;margin-top:8px">
+            {{ pm.view.done }} / {{ pm.view.total }} ·
+            📖 {{ pm.view.by_kind.get('book',{}).get('done',0) }}/{{ pm.view.by_kind.get('book',{}).get('total',0) }}
+            🎧 {{ pm.view.by_kind.get('audio',{}).get('done',0) }}/{{ pm.view.by_kind.get('audio',{}).get('total',0) }}
+            ✅ {{ pm.view.by_kind.get('activity',{}).get('done',0) }}/{{ pm.view.by_kind.get('activity',{}).get('total',0) }}
+          </div>
+        </div>
+      {% else %}
+        <div class="card empty" style="padding:30px"><p class="sub" style="margin:0">No one assigned yet.</p></div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+<style>
+  .split{display:grid;grid-template-columns:1.35fr 1fr;gap:28px;align-items:start}
+  @media(max-width:920px){.split{grid-template-columns:1fr}}
+</style>
+{% endblock %}

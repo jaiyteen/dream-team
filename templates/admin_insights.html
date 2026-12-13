@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{% block title %}Insights · Dream Team{% endblock %}
+{% block body %}
+<div class="wrap" style="padding-top:32px">
+  <a href="{{ url_for('admin_home') }}" style="font-size:12.5px;color:var(--muted);text-decoration:none">← Admin console</a>
+
+  <div style="margin-top:14px">
+    <div class="eyebrow">Plan owner</div>
+    <h1 class="serif page-h">Insights</h1>
+    <p class="sub" style="max-width:56ch;margin-bottom:26px">
+      {{ plan['title'] }} — how each leader is really doing across a week, a month, six months.
+    </p>
+  </div>
+
+  <div class="board">
+    <div class="ihead">
+      <div>Member</div>
+      <div class="c">This week</div>
+      <div class="c">This month</div>
+      <div class="c">6 months</div>
+      <div class="c">Trend</div>
+      <div class="c">Streak</div>
+      <div>Progress</div>
+      <div></div>
+    </div>
+    {% for r in rows %}
+      <div class="irow">
+        <div class="iwho">
+          <div class="ava">{{ r.user['name'][0] }}</div>
+          <div style="min-width:0">
+            <div class="inm">{{ r.user['name'] }}</div>
+            <div class="isub">joined day {{ r.joined_day }}</div>
+          </div>
+        </div>
+        {% for key in ['week','month','half'] %}
+          {% set w = r.windows[key] %}
+          <div class="c">
+            <div class="itask">{{ w.tasks }}</div>
+            <div class="isub2">{{ w.logins }}/{{ w.days_in_window }}d</div>
+          </div>
+        {% endfor %}
+        {% set cm = r.comparison.month %}
+        <div class="c">
+          {% if cm.tasks.pct is none %}
+            <span class="isub2">new</span>
+          {% elif cm.tasks.dir == 'flat' %}
+            <span class="tflat">▬ 0%</span>
+          {% else %}
+            <span class="t{{ cm.tasks.dir }}">
+              {% if cm.tasks.dir == 'up' %}▲{% else %}▼{% endif %} {{ cm.tasks.pct|abs }}%
+            </span>
+          {% endif %}
+        </div>
+        <div class="c">
+          {% if r.streak %}<b style="color:var(--gold-lite)">{{ r.streak }}</b><span class="isub2">d</span>
+          {% else %}<span class="isub2">—</span>{% endif %}
+        </div>
+        <div class="iprog">
+          <div class="bar" style="flex:1"><i style="width:{{ r.overall.pct }}%"></i></div>
+          <b>{{ r.overall.pct }}%</b>
+        </div>
+        <div class="c">
+          <a class="btn ghost sm" href="{{ url_for('admin_member', user_id=r.user['id']) }}">View →</a>
+        </div>
+      </div>
+    {% else %}
+      <div class="empty" style="padding:40px"><p class="sub" style="margin:0">No members on this plan yet.</p></div>
+    {% endfor %}
+  </div>
+
+  <p class="dim" style="font-size:11.5px;margin-top:14px;max-width:70ch">
+    <b style="color:var(--text-soft)">Tasks</b> = items completed in that window.
+    <b style="color:var(--text-soft)">x/yd</b> = days they showed up out of days in the window.
+    A member who joined mid-season is measured only from their join day — earlier days aren't counted against them.
+    <b style="color:var(--text-soft)">Trend</b> compares this month's tasks to last month's.
+  </p>
+</div>
+
+<style>
+  .board{border:1px solid var(--line);border-radius:16px;overflow:hidden;background:#0f1723}
+  .ihead,.irow{display:grid;grid-template-columns:1.5fr .75fr .75fr .75fr .7fr .65fr 1.2fr .6fr;
+    gap:10px;align-items:center;padding:14px 20px}
+  .ihead{background:#141d2a;border-bottom:1px solid var(--line);
+    font-size:9.5px;font-weight:800;letter-spacing:.13em;text-transform:uppercase;color:#6d819c}
+  .irow{border-bottom:1px solid rgba(34,48,63,.6);transition:.18s background}
+  .irow:last-child{border-bottom:0}
+  .irow:hover{background:rgba(255,255,255,.028)}
+  .c{text-align:center}
+  .iwho{display:flex;align-items:center;gap:11px;min-width:0}
+  .ava{width:34px;height:34px;border-radius:10px;flex:0 0 auto;display:grid;place-items:center;
+    font-weight:700;font-size:13px;color:#fff;
+    background:linear-gradient(150deg,#e0654c,#a8321d);
+    box-shadow:inset 0 0 0 1px rgba(255,152,120,.35)}
+  .inm{font-size:13.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .isub{font-size:10.5px;color:#6d819c}
+  .isub2{font-size:10.5px;color:#6d819c}
+  .itask{font-size:16px;font-weight:700;font-family:Georgia,serif;color:var(--text)}
+  .tup{font-size:11.5px;font-weight:700;color:#7ee0b4}
+  .tdown{font-size:11.5px;font-weight:700;color:#f0a48c}
+  .tflat{font-size:11px;color:#6d819c}
+  .iprog{display:flex;align-items:center;gap:9px}
+  .iprog b{font-size:12px;color:var(--text-soft);min-width:34px;text-align:right}
+  @media(max-width:960px){
+    .ihead{display:none}
+    .irow{grid-template-columns:1fr auto;gap:12px;padding:14px 16px}
+    .irow .c:not(:last-child){display:none}
+    .iprog{grid-column:1/-1}
+  }
+</style>
+{% endblock %}

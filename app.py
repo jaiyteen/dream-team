@@ -1,0 +1,1578 @@
+"""
+Dream Team — Growth Plan Platform
+v1: Build · Use · Test · Retweak · Repeat
+
+Data-isolation model:
+  - Every account is a row in `users`.
+  - `assignments` binds a plan to a specific user.
+  - `progress` is keyed (user_id, item_id) with a UNIQUE constraint.
+  - Every query in this file is scoped by session['user_id'] — a member can
+    only ever read/write their own rows. Admin routes are role-gated.
+"""
+
+import os
+import secrets
+from datetime import date, datetime, timedelta
+from functools import wraps
+
+from flask import (Flask, abort, flash, g, jsonify, redirect, render_template,
+                   request, session, url_for)
+import psycopg
+from itsdangerous import BadSignature, SignatureExpired, URLSafeTimedSerializer
+from psycopg.rows import dict_row
+from werkzeug.security import check_password_hash, generate_password_hash
+from flask import url_for as _original_url_for
+
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+
+# Postgres everywhere. Vercel injects DATABASE_URL when you install Neon
+# from the Marketplace, so nothing here changes between local and deployed.
+_ON_VERCEL = bool(os.environ.get("VERCEL"))
+
+DATABASE_URL = (os.environ.get("DATABASE_URL")
+                or os.environ.get("POSTGRES_URL")
+                # Local dev convenience only. On Vercel there is no local
+                # Postgres, and falling back would replace the real error
+                # ("no database attached") with a confusing connection timeout.
+                or (None if _ON_VERCEL
+                    else "postgresql://postgres@127.0.0.1:5433/dreamteam"))
+
+app = Flask(__name__)
+app.secret_key = os.environ.get("SECRET_KEY", "dev-key-change-in-production")
+signer = URLSafeTimedSerializer(app.secret_key, salt="dream-team-identity")
+TOKEN_PROBE_SALT = "dream-team-identity"
+TOKEN_MAX_AGE = 60 * 60 * 24 * 30          # 30 days
+
+
+# --------------------------------------------------------------- identity
+def _identity_salt(user):
+    """Tokens are bound to the password hash, so a password change kills
+    every previously issued link."""
+    return (user["password_hash"] if user else "none")[:24]
+
+
+def issue_token(user):
+    """Signed, portable identity token for cookie-less previews."""
+    from itsdangerous import URLSafeTimedSerializer as _S
+    s = _S(app.secret_key, salt=_identity_salt(user))
+    return s.dumps({"uid": user["id"]})
+
+
+def read_token(token):
+    """Return the user dict for a valid token, else None. Never raises.
+
+    Signature and expiry are checked by verifying against the *specific*
+    user's salt (derived from their password hash), so a token can only ever
+    resolve to the one account that issued it.
+    """
+    if not token:
+        return None
+    # First pass: read the payload WITHOUT verifying, purely to learn which
+    # user's salt to verify against. loads_unsafe never raises on bad
+    # signatures — the real verification happens below.
+    try:
+        # loads_unsafe returns (signature_is_valid, payload); we only need the
+        # payload here to pick a salt. Never trust this flag — we re-verify below.
+        _sig_ok, payload = signer.loads_unsafe(token)
+    except Exception:
+        return None
+
+    uid = payload.get("uid") if isinstance(payload, dict) else None
+    if not uid:
+        return None
+
+    user = get_db().execute("SELECT * FROM users WHERE id=%s", (uid,)).fetchone()
+    if not user:
+        return None
+
+    try:
+        verified = signer.loads(token, salt=_identity_salt(user), max_age=TOKEN_MAX_AGE)
+    except (BadSignature, SignatureExpired):
+        return None
+    except Exception:
+        return None
+    return user if verified.get("uid") == user["id"] else None
+
+
+def _url_for_carrying_identity(endpoint, **values):
+    """Every link carries the %sas= identity so cookie-less previews stay logged in."""
+    try:
+        tok = request.args.get("t")
+        if tok and "t" not in values and endpoint != "static":
+            values["t"] = tok
+    except RuntimeError:
+        pass
+    return _original_url_for(endpoint, **values)
+
+
+app.jinja_env.globals["url_for"] = _url_for_carrying_identity
+
+
+# ---------------------------------------------------------------- db plumbing
+def get_db():
+    if "db" not in g:
+        g.db = psycopg.connect(DATABASE_URL, row_factory=dict_row)
+        # Neon/local clusters can report SQL_ASCII, which makes psycopg hand
+        # back bytes instead of str. Pin the client encoding explicitly.
+        g.db.execute("SET client_encoding = 'UTF8'")
+    return g.db
+
+
+def as_text(value):
+    """Normalise a DB value that may arrive as bytes (SQL_ASCII clusters)."""
+    if isinstance(value, (bytes, bytearray)):
+        return value.decode("utf-8", "replace")
+    return value
+
+
+def fetch_one(sql, params=()):
+    cur = get_db().execute(sql, params)
+    return cur.fetchone()
+
+
+def fetch_all(sql, params=()):
+    cur = get_db().execute(sql, params)
+    return cur.fetchall()
+
+
+def insert_returning_id(sql, params=(), db=None):
+    """Postgres' answer to sqlite's lastrowid. Works inside or outside app context."""
+    sql = sql.rstrip().rstrip(";")
+    if "RETURNING" not in sql.upper():
+        sql += " RETURNING id"
+    conn = db if db is not None else get_db()
+    cur = conn.execute(sql, params)
+    return cur.fetchone()["id"]
+
+
+@app.before_request
+def _block_on_boot_failure():
+    """If the database never came up, every page explains that instead of
+    pretending to work and failing at the first query."""
+    if BOOT_ERROR is None:
+        return None
+    if request.path in ("/healthz",) or request.path.startswith("/static/"):
+        return None
+    from flask import make_response
+    html = (
+        "<html><body style=\"font-family:system-ui;background:#0a0e16;color:#eef3fa;"
+        "padding:48px;line-height:1.6;max-width:720px;margin:0 auto\">"
+        "<h1 style=\"color:#c8442c\">Dream Team could not start</h1>"
+        "<p>The app deployed, but it could not reach its database — so there is "
+        "nothing to show yet.</p>"
+        "<p style=\"background:#1a2438;padding:16px;border-radius:10px;"
+        "font-family:ui-monospace,monospace;font-size:13px\">"
+        f"{type(BOOT_ERROR).__name__}: {BOOT_ERROR}</p>"
+        "<p><b>Fix:</b> Vercel → your project → <b>Storage</b> → <b>Create "
+        "Database</b> → <b>Neon</b>, connect it, then redeploy.</p>"
+        "<p>Status: <a style=\"color:#f0a08c\" href=\"/healthz\">/healthz</a></p>"
+        "</body></html>")
+    return make_response(html, 500)
+
+
+@app.errorhandler(500)
+def _boot_failure_page(exc):
+    """If the database never came up, say so in words rather than a stack trace."""
+    from flask import make_response
+    if BOOT_ERROR is not None:
+        html = (
+            "<html><body style=\"font-family:system-ui;background:#0a0e16;color:#eef3fa;"
+            "padding:48px;line-height:1.6\">"
+            "<h1 style=\"color:#c8442c\">Dream Team could not start</h1>"
+            "<p>The app deployed, but it could not reach its database, so there is "
+            "nothing to show yet.</p>"
+            "<p style=\"background:#1a2438;padding:16px;border-radius:10px;"
+            "font-family:ui-monospace,monospace;font-size:13px\">"
+            f"{type(BOOT_ERROR).__name__}: {BOOT_ERROR}</p>"
+            "<p><b>Usual cause:</b> <code>DATABASE_URL</code> is not set. Create a "
+            "Neon database in Vercel &rarr; Storage and redeploy.</p>"
+            "<p>Full status: <a style=\"color:#f0a08c\" href=\"/healthz\">/healthz</a></p>"
+            "</body></html>")
+        return make_response(html, 500)
+    return exc
+
+
+@app.teardown_appcontext
+def close_db(exc):
+    db = g.pop("db", None)
+    if db is not None:
+        db.close()
+
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS users (
+    id            INTEGER GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,
+    name          TEXT NOT NULL,
+    email         TEXT UNIQUE NOT NULL,
+    password_hash TEXT NOT NULL,
+    role          TEXT NOT NULL DEFAULT 'member',
+    created_at    TEXT DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS plans (
+    id           INTEGER GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,
+    title        TEXT NOT NULL,
+    subtitle     TEXT,
+    description  TEXT,
+    season_label TEXT,
+    start_date   TEXT,
+    end_date     TEXT,
+    status       TEXT DEFAULT 'active',
+    created_at   TEXT DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS items (
+    id       INTEGER GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,
+    plan_id  INTEGER NOT NULL REFERENCES plans(id) ON DELETE CASCADE,
+    kind     TEXT NOT NULL,
+    title    TEXT NOT NULL,
+    source   TEXT,
+    url      TEXT,
+    note     TEXT,
+    week     INTEGER DEFAULT 1,
+    day      INTEGER,
+    position INTEGER DEFAULT 0
+);
+
+CREATE TABLE IF NOT EXISTS assignments (
+    id          INTEGER GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,
+    plan_id     INTEGER NOT NULL REFERENCES plans(id) ON DELETE CASCADE,
+    user_id     INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    assigned_at   TEXT DEFAULT CURRENT_TIMESTAMP,
+    leaderboard_opt_in INTEGER DEFAULT 1,
+    UNIQUE(plan_id, user_id)
+);
+
+CREATE TABLE IF NOT EXISTS progress (
+    id           INTEGER GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,
+    user_id      INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    item_id      INTEGER NOT NULL REFERENCES items(id) ON DELETE CASCADE,
+    done         INTEGER DEFAULT 0,
+    completed_at TEXT,
+    UNIQUE(user_id, item_id)
+);
+
+CREATE TABLE IF NOT EXISTS invites (
+    id          INTEGER GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,
+    email       TEXT NOT NULL,
+    token       TEXT UNIQUE NOT NULL,
+    created_by  INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    used_at     TEXT,
+    revoked     INTEGER DEFAULT 0,
+    created_at  TEXT DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS checkins (
+    id         INTEGER GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,
+    user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    day        TEXT NOT NULL,
+    note       TEXT,
+    created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE(user_id, day)
+);
+
+CREATE TABLE IF NOT EXISTS daily_touches (
+    id         INTEGER GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,
+    user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    item_id    INTEGER NOT NULL REFERENCES items(id) ON DELETE CASCADE,
+    day        TEXT NOT NULL,
+    created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE(user_id, item_id, day)
+);
+
+CREATE TABLE IF NOT EXISTS reviews (
+    id         INTEGER GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,
+    user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    plan_id    INTEGER NOT NULL REFERENCES plans(id) ON DELETE CASCADE,
+    week       INTEGER,
+    day        INTEGER,
+    wins       TEXT,
+    challenges TEXT,
+    rating     INTEGER,
+    created_at TEXT DEFAULT CURRENT_TIMESTAMP
+);
+"""
+
+
+def _columns(db, table):
+    rows = db.execute(
+        """SELECT column_name FROM information_schema.columns
+           WHERE table_schema = 'public' AND table_name = %s""", (table,)).fetchall()
+    return {r["column_name"] for r in rows}
+
+
+def _split_sql(script):
+    """psycopg has no executescript; split on semicolons at statement boundaries."""
+    out, buf = [], ""
+    for line in script.splitlines():
+        stripped = line.strip()
+        if stripped.startswith("--") or not stripped:
+            continue
+        buf += line + "\n"
+        if stripped.endswith(";"):
+            out.append(buf.strip())
+            buf = ""
+    if buf.strip():
+        out.append(buf.strip())
+    return out
+
+
+def migrate(db):
+    """Additive migrations. CREATE TABLE IF NOT EXISTS already handles new tables."""
+    cols = _columns(db, "assignments")
+    if "leaderboard_opt_in" not in cols:
+        db.execute("ALTER TABLE assignments ADD COLUMN IF NOT EXISTS leaderboard_opt_in INTEGER DEFAULT 1")
+        db.commit()
+
+    icols = _columns(db, "items")
+    if "day" not in icols:
+        db.execute("ALTER TABLE items ADD COLUMN IF NOT EXISTS day INTEGER")
+        db.execute("UPDATE items SET day = week")
+        db.commit()
+
+    rcols = _columns(db, "reviews")
+    if "day" not in rcols:
+        db.execute("ALTER TABLE reviews ADD COLUMN IF NOT EXISTS day INTEGER")
+        db.commit()
+
+
+def init_db(seed=True):
+    db = psycopg.connect(DATABASE_URL, row_factory=dict_row)
+    for stmt in _split_sql(SCHEMA):
+        db.execute(stmt)
+    db.commit()
+    migrate(db)
+    if seed and db.execute("SELECT COUNT(*) c FROM users").fetchone()["c"] == 0:
+        seed_demo(db)
+    db.commit()
+    db.close()
+
+
+def seed_demo(db):
+    """Gives a first-run explorer something real to click on."""
+    admin = insert_returning_id("INSERT INTO users (name,email,password_hash,role) VALUES (%s,%s,%s,'admin')",
+        ("Daniel (Lead)", "admin@dreamteam.app", generate_password_hash("dreamteam")), db=db)
+
+    members = []
+    for name, email in [
+        ("Grace Adeyemi", "grace@dreamteam.app"),
+        ("Samuel Okoro", "samuel@dreamteam.app"),
+        ("Ruth Balogun", "ruth@dreamteam.app"),
+    ]:
+        members.append(insert_returning_id("INSERT INTO users (name,email,password_hash,role) VALUES (%s,%s,%s,'member')",
+            (name, email, generate_password_hash("dreamteam")), db=db))
+
+    plan = insert_returning_id("""INSERT INTO plans (title,subtitle,description,season_label,start_date,end_date,status)
+           VALUES (%s,%s,%s,%s,%s,%s,%s)""", ("Foundations of Leadership",
+         "Season One · The Dream Team",
+         "Twelve weeks of reading, listening and doing. Not information — formation. "
+         "Work through it at your pace, but finish what you start.",
+         "Season 1", "2026-01-05", "2026-03-29", "active"), db=db)
+
+    items = [
+        ("book", "Spiritual Leadership", "J. Oswald Sanders", "", "Read one chapter per week and journal a single sentence that confronted you.", 1),
+        ("audio", "The Leader's Inner Life", "Pastoral message · 48 min", "", "Listen once in the morning, once before bed. Note what shifted the second time.", 1),
+        ("activity", "Write your leadership conviction", "Journal prompt", "", "One page. Why are you leading? Keep it somewhere you will see it.", 1),
+        ("book", "Humility", "Andrew Murray", "", "Short chapters. Do not rush this one.", 2),
+        ("audio", "Guarding the Flame", "Leadership talk · 62 min", "", "Listen with a notepad, not a phone in hand.", 2),
+        ("activity", "Serve one person invisibly", "Field assignment", "", "Do something for someone who cannot repay you. Tell no one.", 2),
+        ("book", "The Making of a Leader", "J. Robert Clinton", "", "Pay attention to the process language — it is the whole point.", 3),
+        ("audio", "Prayer That Sustains Leadership", "Prayer session · 40 min", "", "Turn it into your own prayer by the end of the week.", 3),
+        ("activity", "Lead a 20-minute debrief", "Team exercise", "", "Pick a recent decision, walk your group through what happened and why.", 3),
+        ("book", "Celebration of Discipline", "Richard Foster", "", "Choose one discipline and practise it for seven straight days.", 4),
+        ("audio", "Finishing Well", "Closing session · 55 min", "", "Write down the one habit that will outlive this season.", 4),
+        ("activity", "Season review", "Reflection", "", "Open the Review tab and answer honestly. This is the real assignment.", 4),
+    ]
+    for pos, (kind, title, source, url, note, week) in enumerate(items):
+        db.execute(
+            """INSERT INTO items (plan_id,kind,title,source,url,note,week,position)
+               VALUES (%s,%s,%s,%s,%s,%s,%s,%s)""",
+            (plan, kind, title, source, url, note, week, pos),
+        )
+
+    all_ids = db.execute("SELECT id FROM users").fetchall()
+    for uid in [r["id"] for r in all_ids]:
+        db.execute("INSERT INTO assignments (plan_id,user_id) VALUES (%s,%s) ON CONFLICT DO NOTHING", (plan, uid))
+
+    # Give the demo some visible progress so charts aren't empty.
+    item_rows = db.execute("SELECT id, position FROM items WHERE plan_id=%s", (plan,)).fetchall()
+    done_map = {members[0]: 5, members[1]: 3, members[2]: 1}
+    for uid, count in done_map.items():
+        for r in item_rows[:count]:
+            db.execute(
+                "INSERT INTO progress (user_id,item_id,done,completed_at) VALUES (%s,%s,1,%s)",
+                (uid, r["id"], datetime.now().isoformat(timespec="seconds")),
+            )
+
+
+# ------------------------------------------------------------------- helpers
+def current_user():
+    """Resolve the acting user.
+
+    Normally the session cookie does this. Preview iframes are cross-site, so
+    browsers drop third-party cookies and every request would look anonymous
+    (the "page just reloads" bug). The stateless fallback is a *signed* token
+    via ?t=, propagated through every link — see issue_token/read_token.
+    """
+    uid = session.get("user_id")
+    if uid:
+        return get_db().execute("SELECT * FROM users WHERE id=%s", (uid,)).fetchone()
+    # Stateless fallback for cookie-less previews: a *signed* token, not a
+    # guessable id. Tampering or expiry yields None.
+    return read_token(request.args.get("t"))
+
+
+def login_required(fn):
+    @wraps(fn)
+    def wrapper(*a, **kw):
+        if not current_user():
+            return redirect(url_for("landing"))
+        return fn(*a, **kw)
+    return wrapper
+
+
+def admin_required(fn):
+    @wraps(fn)
+    def wrapper(*a, **kw):
+        u = current_user()
+        if not u:
+            return redirect(url_for("landing"))
+        if u["role"] != "admin":
+            flash("That area is for the plan owner.", "warn")
+            return redirect(url_for("dashboard"))
+        return fn(*a, **kw)
+    return wrapper
+
+
+KIND_META = {
+    "book": {"label": "Reading", "icon": "📖", "order": 1},
+    "audio": {"label": "Audio", "icon": "🎧", "order": 2},
+    "activity": {"label": "Activity", "icon": "✅", "order": 3},
+}
+
+
+def build_plan_view(plan_id, user_id):
+    """Assemble a plan + this user's progress. Scoped to user_id."""
+    db = get_db()
+    plan = db.execute("SELECT * FROM plans WHERE id=%s", (plan_id,)).fetchone()
+    if not plan:
+        return None
+    rows = db.execute(
+        """SELECT i.*, COALESCE(p.done,0) AS done, p.completed_at
+           FROM items i
+           LEFT JOIN progress p ON p.item_id = i.id AND p.user_id = %s
+           WHERE i.plan_id = %s
+           ORDER BY i.week, i.position, i.id""",
+        (user_id, plan_id),
+    ).fetchall()
+
+    total = len(rows)
+    done = sum(1 for r in rows if r["done"])
+    by_kind = {}
+    for r in rows:
+        by_kind.setdefault(r["kind"], {"total": 0, "done": 0})
+        by_kind[r["kind"]]["total"] += 1
+        by_kind[r["kind"]]["done"] += 1 if r["done"] else 0
+
+    weeks = {}
+    for r in rows:
+        weeks.setdefault(r["week"] or 1, []).append(r)
+
+    return {
+        "plan": plan,
+        "items": rows,
+        "weeks": dict(sorted(weeks.items())),
+        "total": total,
+        "done": done,
+        "pct": round((done / total) * 100) if total else 0,
+        "by_kind": by_kind,
+        "kinds": KIND_META,
+    }
+
+
+def days_left(plan):
+    if not plan or not plan["end_date"]:
+        return None
+    try:
+        end = datetime.strptime(plan["end_date"], "%Y-%m-%d").date()
+    except (ValueError, TypeError):
+        return None
+    return (end - date.today()).days
+
+
+
+def _streak(days):
+    """Consecutive-day streak ending today (or yesterday, if today is still open)."""
+    if not days:
+        return 0
+    ds = set(days)
+    today = date.today()
+    cursor = today if today.isoformat() in ds else today - timedelta(days=1)
+    if cursor.isoformat() not in ds:
+        return 0
+    n = 0
+    while cursor.isoformat() in ds:
+        n += 1
+        cursor -= timedelta(days=1)
+    return n
+
+
+def build_leaderboard(plan_id, viewer_id=None):
+    """Everyone's progress on one plan, for peer visibility + accountability."""
+    db = get_db()
+    rows = db.execute(
+        """SELECT u.id, u.name, u.email, a.leaderboard_opt_in
+           FROM users u
+           JOIN assignments a ON a.user_id = u.id AND a.plan_id = %s
+           ORDER BY u.name""",
+        (plan_id,),
+    ).fetchall()
+
+    today_s = date.today().isoformat()
+    board = []
+    for r in rows:
+        v = build_plan_view(plan_id, r["id"])
+        if not v:
+            continue
+
+        ck = [as_text(x["day"])[:10] for x in db.execute(
+            "SELECT day FROM checkins WHERE user_id=%s ORDER BY day", (r["id"],)).fetchall()]
+        tick_days = [as_text(x["day"])[:10] for x in db.execute(
+            """SELECT DISTINCT completed_at AS day FROM progress
+               WHERE user_id=%s AND done=1 AND completed_at IS NOT NULL""",
+            (r["id"],)).fetchall()]
+        active_days = sorted(set(ck) | set(tick_days))
+        last_active = active_days[-1] if active_days else None
+
+        logged_today = today_s in ck
+        ticked_today = today_s in tick_days
+        today_items = db.execute(
+            """SELECT COUNT(*) c FROM progress
+               WHERE user_id=%s AND done=1 AND LEFT(completed_at::text, 10)=%s""",
+            (r["id"], today_s)).fetchone()["c"]
+
+        board.append({
+            "id": r["id"],
+            "name": r["name"],
+            "initial": (r["name"] or "?").strip()[:1].upper(),
+            "opt_in": bool(r["leaderboard_opt_in"]),
+            "is_you": (r["id"] == viewer_id),
+            "pct": v["pct"], "done": v["done"], "total": v["total"],
+            "by_kind": v["by_kind"],
+            "active_days": len(active_days),
+            "last_active": last_active,
+            "streak": _streak(active_days),
+            "logged_today": logged_today or ticked_today,
+            "today_items": today_items,
+        })
+
+    # rank: opted-in members only, by % then by consistency
+    ranked = [b for b in board if b["opt_in"]]
+    ranked.sort(key=lambda b: (-b["pct"], -b["active_days"], b["name"].lower()))
+    for i, b in enumerate(ranked, 1):
+        b["rank"] = i
+
+    today_logged = sum(1 for b in board if b["logged_today"])
+    return {
+        "board": ranked,
+        "hidden": [b for b in board if not b["opt_in"]],
+        "today_logged": today_logged,
+        "total_members": len(board),
+        "today_str": today_s,
+        "week_days": [(date.today() - timedelta(days=n)) for n in range(6, -1, -1)],
+    }
+
+
+# ------------------------------------------------------------ daily engine
+def resolve_day(plan, user_id):
+    """Which day of the plan is this member on%s
+
+    Day 1 = the plan's start date. If no start date, fall back to the day the
+    member's first activity happened, else day 1.
+    Returns (day_number, is_before_start).
+    """
+    db = get_db()
+    if plan and plan["start_date"]:
+        try:
+            start = datetime.strptime(plan["start_date"], "%Y-%m-%d").date()
+        except (ValueError, TypeError):
+            start = None
+    else:
+        start = None
+
+    if start is None:
+        first = db.execute(
+            """SELECT MIN(LEFT(completed_at::text, 10))::text AS d FROM progress
+               WHERE user_id=%s AND completed_at IS NOT NULL""",
+            (user_id,)).fetchone()
+        if first and first["d"]:
+            start = datetime.strptime(as_text(first["d"]), "%Y-%m-%d").date()
+        else:
+            start = date.today()
+
+    delta = (date.today() - start).days + 1
+    if delta < 1:
+        return 1, True
+    return delta, False
+
+
+def joined_day_index(plan, user_id):
+    """Which day of the plan did this member join on?
+
+    A late joiner starts on the CURRENT day of the season, not day 1. We use
+    their assignment date so their history begins when they actually arrived —
+    they should never be shown a backlog for days they weren't a member yet.
+    """
+    db = get_db()
+    row = db.execute(
+        "SELECT assigned_at FROM assignments WHERE plan_id=%s AND user_id=%s",
+        (plan["id"] if hasattr(plan, "keys") else plan, user_id)).fetchone()
+    if not row or not row["assigned_at"]:
+        return 1
+    try:
+        joined = datetime.strptime(as_text(row["assigned_at"])[:10], "%Y-%m-%d").date()
+    except (ValueError, TypeError):
+        return 1
+    if plan["start_date"]:
+        try:
+            start = datetime.strptime(plan["start_date"], "%Y-%m-%d").date()
+        except (ValueError, TypeError):
+            start = joined
+    else:
+        start = joined
+    return max(1, (joined - start).days + 1)
+
+
+def day_view(plan_id, user_id, day_no):
+    """Everything due on a specific day, plus this user's completion of it."""
+    db = get_db()
+    rows = db.execute(
+        """SELECT i.*, COALESCE(p.done,0) AS done, p.completed_at
+           FROM items i
+           LEFT JOIN progress p ON p.item_id=i.id AND p.user_id=%s
+           WHERE i.plan_id=%s AND i.day=%s
+           ORDER BY i.position, i.id""",
+        (user_id, plan_id, day_no)).fetchall()
+
+    review = db.execute(
+        """SELECT * FROM reviews WHERE user_id=%s AND plan_id=%s AND day=%s
+           ORDER BY id DESC LIMIT 1""",
+        (user_id, plan_id, day_no)).fetchone()
+
+    total = len(rows)
+    done = sum(1 for r in rows if r["done"])
+    has_review = review is not None
+    complete = done == total and has_review if total else has_review
+    return {"tasks": rows, "review": review, "total": total, "done": done,
+            "has_review": has_review, "complete": complete, "day": day_no}
+
+
+def day_summary(plan_id, user_id, upto, lookback=7, since=1):
+    """Recent days for the strip: complete / partial / missed.
+
+    `since` is the member's join day — earlier days are simply not shown,
+    because they were never theirs to complete.
+    """
+    db = get_db()
+    out = []
+    for d in range(max(since, upto - lookback + 1), upto + 1):
+        v = day_view(plan_id, user_id, d)
+        if d == upto:
+            state = "complete" if v["complete"] else "today"
+        elif not v["total"] and not v["has_review"]:
+            state = "rest"
+        elif v["complete"]:
+            state = "complete"
+        elif v["done"] or v["has_review"]:
+            state = "partial"
+        else:
+            state = "missed"
+        out.append({"day": d, "state": state, **{k: v[k] for k in ("total","done","has_review")}})
+    return out
+
+
+def todays_plan(plan_id, user_id):
+    """The landing payload: today, plus any unfinished days before it."""
+    db = get_db()
+    plan = db.execute("SELECT * FROM plans WHERE id=%s", (plan_id,)).fetchone()
+    day_no, before_start = resolve_day(plan, user_id)
+
+    today = day_view(plan_id, user_id, day_no)
+    today["is_today"] = True
+
+    backlog = []
+    first_day = join_day = joined_day_index(plan, user_id)
+    for d in range(max(first_day, day_no - 7), day_no):
+        v = day_view(plan_id, user_id, d)
+        if v["total"] and not v["complete"]:
+            v["is_today"] = False
+            if v["done"] < v["total"]:
+                v["reason"] = f"{v['total'] - v['done']} task{'' if v['total']-v['done']==1 else 's'} left"
+            else:
+                v["reason"] = "review only"
+            backlog.append(v)
+    backlog.reverse()          # most recent first
+    backlog_count = len(backlog)
+    backlog = backlog[:3]
+
+    return {
+        "plan": plan, "day": day_no, "before_start": before_start,
+        "today": today, "backlog": backlog, "backlog_count": backlog_count,
+        "strip": day_summary(plan_id, user_id, day_no,
+                             since=joined_day_index(plan, user_id)),
+        "joined_day": joined_day_index(plan, user_id),
+    }
+
+
+# ------------------------------------------------------- member analytics
+def _window_stats(user_id, start, end):
+    """Tasks completed inside a date window, plus active days and reviews."""
+    db = get_db()
+    s_, e_ = start.isoformat(), end.isoformat()
+    row = db.execute(
+        """SELECT COUNT(*) AS done FROM progress
+           WHERE user_id=%s AND done=1
+             AND LEFT(completed_at::text,10) BETWEEN %s AND %s""",
+        (user_id, s_, e_)).fetchone()
+    days = db.execute(
+        """SELECT DISTINCT LEFT(completed_at::text,10) AS d FROM progress
+           WHERE user_id=%s AND done=1
+             AND LEFT(completed_at::text,10) BETWEEN %s AND %s""",
+        (user_id, s_, e_)).fetchall()
+    reviews = db.execute(
+        """SELECT COUNT(*) AS c FROM reviews
+           WHERE user_id=%s AND LEFT(created_at::text,10) BETWEEN %s AND %s""",
+        (user_id, s_, e_)).fetchone()
+    logs = db.execute(
+        """SELECT COUNT(DISTINCT day) AS c FROM checkins
+           WHERE user_id=%s AND day BETWEEN %s AND %s""",
+        (user_id, s_, e_)).fetchone()
+    total_days = max(1, (end - start).days + 1)
+    return {
+        "tasks": row["done"] or 0,
+        "active_days": len({as_text(d["d"]) for d in days}),
+        "reviews": reviews["c"] or 0,
+        "logins": logs["c"] or 0,
+        "days_in_window": total_days,
+        "engagement_pct": round(((logs["c"] or 0) / total_days) * 100),
+    }
+
+
+def member_stats(user_id, plan_id):
+    """Week / month / six-month picture for one member."""
+    db = get_db()
+    user = db.execute("SELECT * FROM users WHERE id=%s", (user_id,)).fetchone()
+    plan = db.execute("SELECT * FROM plans WHERE id=%s", (plan_id,)).fetchone()
+    if not user or not plan:
+        return None
+
+    today = date.today()
+    start_week = (today - timedelta(days=6))
+    start_month = (today - timedelta(days=29))
+    start_half = today - timedelta(days=182)
+
+    # Never count days before they joined. A plan with no start_date yet has
+    # no meaningful join day, so fall back to "no floor" rather than crashing.
+    joined_on = date.min
+    try:
+        jd = joined_day_index(plan, user_id)
+        if plan["start_date"]:
+            plan_start = datetime.strptime(plan["start_date"], "%Y-%m-%d").date()
+            joined_on = plan_start + timedelta(days=jd - 1)
+            start_week = max(start_week, joined_on)
+            start_month = max(start_month, joined_on)
+            start_half = max(start_half, joined_on)
+    except Exception as exc:      # a half-built plan must not break Insights
+        print(f"[stats] join-day fallback for user {user_id}: {exc}", flush=True)
+        joined_on = date.min
+
+    windows = {
+        "week": _window_stats(user_id, start_week, today),
+        "month": _window_stats(user_id, start_month, today),
+        "half": _window_stats(user_id, start_half, today),
+    }
+
+    # 12-week trend: tasks completed per week (oldest → newest)
+    trend = []
+    horizon = today - timedelta(days=182)
+    for w in range(11, -1, -1):
+        w_end = today - timedelta(days=7 * w)
+        w_start = w_end - timedelta(days=6)
+        st = _window_stats(user_id, max(w_start, horizon), w_end)
+        trend.append({"week_end": w_end, "tasks": st["tasks"], "active_days": st["active_days"]})
+
+    # ── is this person improving? compare equal-length windows ─────────
+    # Fair comparison: same number of days in each half, so a partial
+    # month never loses to a complete one.
+    prev_month_start = start_month - timedelta(days=30)
+    prev_month_end = start_month - timedelta(days=1)
+    prev_month = _window_stats(user_id, max(prev_month_start, joined_on),
+                               prev_month_end)
+
+    prev_week_start = start_week - timedelta(days=7)
+    prev_week_end = start_week - timedelta(days=1)
+    prev_week = _window_stats(user_id, max(prev_week_start, joined_on), prev_week_end)
+
+    def _delta(now, before, field):
+        a, b = now.get(field, 0), before.get(field, 0)
+        if b == 0:
+            return {"abs": a, "pct": None if a else 0, "dir": "up" if a else "flat"}
+        change = round(((a - b) / b) * 100)
+        return {"abs": a - b, "pct": change,
+                "dir": "up" if change > 0 else ("down" if change < 0 else "flat")}
+
+    comparison = {
+        "month": {
+            "now": windows["month"], "before": prev_month,
+            "tasks": _delta(windows["month"], prev_month, "tasks"),
+            "days": _delta(windows["month"], prev_month, "active_days"),
+            "engagement": _delta(windows["month"], prev_month, "engagement_pct"),
+        },
+        "week": {
+            "now": windows["week"], "before": prev_week,
+            "tasks": _delta(windows["week"], prev_week, "tasks"),
+        },
+    }
+
+    # day-of-week habit: which days do they show up?
+    dow_rows = db.execute(
+        """SELECT EXTRACT(DOW FROM completed_at::timestamptz) AS dow, COUNT(*) AS c
+           FROM progress WHERE user_id=%s AND done=1 AND completed_at IS NOT NULL
+           GROUP BY 1""", (user_id,)).fetchall()
+    dow = {int(as_text(r["dow"])): r["c"] for r in dow_rows}
+
+    overall = build_plan_view(plan_id, user_id)
+    return {
+        "user": user, "plan": plan, "joined_day": jd,
+        "windows": windows, "trend": trend, "dow": dow,
+        "comparison": comparison,
+        "overall": overall,
+        "streak": _streak([as_text(x["day"])[:10] for x in db.execute(
+            "SELECT day FROM checkins WHERE user_id=%s ORDER BY day", (user_id,)).fetchall()]),
+    }
+
+
+def admin_analytics(plan_id):
+    """Every member's stats, for the admin overview."""
+    db = get_db()
+    members = db.execute(
+        """SELECT u.* FROM users u JOIN assignments a ON a.user_id=u.id
+           WHERE a.plan_id=%s ORDER BY u.name""", (plan_id,)).fetchall()
+    out = []
+    for m in members:
+        st = member_stats(m["id"], plan_id)
+        if st:
+            out.append(st)
+    out.sort(key=lambda x: -x["windows"]["month"]["tasks"])
+    return out
+
+# -------------------------------------------------------------------- routes
+@app.route("/")
+def landing():
+    if session.get("user_id"):
+        return redirect(url_for("dashboard"))
+    return render_template("landing.html")
+
+
+@app.route("/register", methods=["POST"])
+def register():
+    name = (request.form.get("name") or "").strip()
+    email = (request.form.get("email") or "").strip().lower()
+    password = request.form.get("password") or ""
+    invite_code = (request.form.get("invite") or "").strip()
+    db = get_db()
+
+    if not name or not email or len(password) < 6:
+        flash("Name, email and a password of at least 6 characters are required.", "error")
+        return redirect(url_for("landing", mode="register"))
+
+    # ── invite-only gate ──────────────────────────────────────────────
+    invite = db.execute(
+        """SELECT * FROM invites WHERE token=%s AND revoked=0 AND used_at IS NULL""",
+        (invite_code,)).fetchone()
+    if not invite:
+        flash("That invite link isn't valid. Ask the plan owner for a fresh one.", "error")
+        return redirect(url_for("landing", mode="register"))
+    if invite["email"].lower() != email:
+        flash(f"This invite was issued for {invite['email']}. Use that address.", "error")
+        return redirect(url_for("landing", mode="register", t=invite_code))
+
+    uid = insert_returning_id("INSERT INTO users (name,email,password_hash,role) VALUES (%s,%s,%s,'member')",
+        (name, email, generate_password_hash(password)), )
+
+    # Auto-enrol into the active plan, so a new account is never empty-handed.
+    active = db.execute(
+        "SELECT id FROM plans WHERE status='active' ORDER BY id DESC LIMIT 1"
+    ).fetchone()
+    if active:
+        db.execute("INSERT INTO assignments (plan_id,user_id) VALUES (%s,%s) ON CONFLICT DO NOTHING",
+                   (active["id"], uid))
+    db.commit()
+
+    db.execute("UPDATE invites SET used_at=CURRENT_TIMESTAMP WHERE id=%s", (invite["id"],))
+    db.commit()
+
+    session["user_id"] = uid
+    user_row = db.execute("SELECT * FROM users WHERE id=%s", (uid,)).fetchone()
+    flash(f"Welcome to the Dream Team, {name.split()[0]}.", "ok")
+    return redirect(f"/dashboard?t={issue_token(user_row)}")
+
+
+@app.route("/login", methods=["POST"])
+def login():
+    email = (request.form.get("email") or "").strip().lower()
+    password = request.form.get("password") or ""
+    u = get_db().execute("SELECT * FROM users WHERE email=%s", (email,)).fetchone()
+    if u and check_password_hash(u["password_hash"], password):
+        session.clear()
+        session["user_id"] = u["id"]
+        return redirect(f"/dashboard?t={issue_token(u)}")
+    flash("Email or password is not right.", "error")
+    return redirect(url_for("landing"))
+
+
+@app.route("/join/<token>")
+def join(token):
+    """The invite link a leader receives. Pre-fills their email."""
+    db = get_db()
+    inv = db.execute(
+        """SELECT * FROM invites WHERE token=%s AND revoked=0 AND used_at IS NULL""",
+        (token,)).fetchone()
+
+    if not inv:
+        return render_template("join.html", valid=False, email=None, token=None), 410
+
+    return render_template("join.html", valid=True,
+                           email=inv["email"], token=token,
+                           plan=db.execute(
+                               "SELECT title FROM plans WHERE status='active' ORDER BY id DESC LIMIT 1"
+                           ).fetchone())
+
+
+DEMO_LOGIN = os.environ.get("DEMO_LOGIN", os.environ.get("SEED", "1")) != "0"
+
+
+@app.route("/demo/<role>")
+def demo_login(role):
+    """One-click demo entry, so exploring v1 needs no typing.
+
+    Hard-disabled when DEMO_LOGIN=0 (set automatically by SEED=0). This route
+    signs you in as the first admin with no password, so leaving it reachable
+    in production would hand the console to anyone who guesses the URL.
+    """
+    if not DEMO_LOGIN:
+        abort(404)
+    db = get_db()
+    if role == "admin":
+        u = db.execute("SELECT * FROM users WHERE role='admin' ORDER BY id LIMIT 1").fetchone()
+    else:
+        u = db.execute("SELECT * FROM users WHERE role='member' ORDER BY id LIMIT 1").fetchone()
+    if not u:
+        flash("No demo account available.", "error")
+        return redirect(url_for("landing"))
+    session.clear()
+    session["user_id"] = u["id"]
+    # signed token keeps the session alive even when cookies are blocked
+    return redirect(f"/dashboard?t={issue_token(u)}")
+
+
+@app.route("/healthz")
+def healthz():
+    """Probe for post-deploy verification: DB reachable, schema present.
+
+    Deliberately answers with detail instead of crashing, so a broken deploy
+    tells you *why* on this URL rather than in an opaque platform error.
+    """
+    info = {"app": "dream-team", "demo_login": DEMO_LOGIN,
+            "database_url": "set" if os.environ.get("DATABASE_URL") else "MISSING"}
+    if BOOT_ERROR is not None:
+        info.update(ok=False, stage="startup",
+                    error=f"{type(BOOT_ERROR).__name__}: {BOOT_ERROR}")
+        return info, 500
+    try:
+        db = get_db()
+        users = db.execute("SELECT COUNT(*) c FROM users").fetchone()["c"]
+        plans = db.execute("SELECT COUNT(*) c FROM plans").fetchone()["c"]
+        info.update(ok=True, users=users, plans=plans)
+        return info
+    except Exception as exc:
+        info.update(ok=False, stage="query", error=f"{type(exc).__name__}: {exc}")
+        return info, 500
+
+
+@app.route("/logout")
+def logout():
+    session.clear()
+    return redirect(url_for("landing"))
+
+
+@app.route("/dashboard")
+@login_required
+def dashboard():
+    """Today. The first thing a member sees."""
+    u = current_user()
+    db = get_db()
+    plan = db.execute(
+        """SELECT pl.* FROM plans pl JOIN assignments a ON a.plan_id=pl.id
+           WHERE a.user_id=%s ORDER BY (pl.status='active') DESC, pl.id DESC LIMIT 1""",
+        (u["id"],)).fetchone()
+
+    if not plan:
+        return render_template("dashboard.html", user=u, today=None, kinds=KIND_META)
+
+    data = todays_plan(plan["id"], u["id"])
+    board = build_leaderboard(plan["id"], viewer_id=u["id"])
+    me = next((b for b in board["board"] if b["is_you"]), None)
+    full = build_plan_view(plan["id"], u["id"])
+
+    return render_template("dashboard.html", user=u, today=data, kinds=KIND_META,
+                           board=board, me=me, full=full,
+                           days_left=days_left(plan), today_str=date.today().isoformat())
+
+
+@app.route("/plan")
+@login_required
+def full_plan():
+    """The whole season, week by week — the old dashboard."""
+    u = current_user()
+    db = get_db()
+    assigned = db.execute(
+        """SELECT pl.* FROM plans pl JOIN assignments a ON a.plan_id=pl.id
+           WHERE a.user_id=%s ORDER BY (pl.status='active') DESC, pl.id DESC""",
+        (u["id"],)).fetchall()
+    views = [v for v in (build_plan_view(p["id"], u["id"]) for p in assigned) if v]
+    current = views[0] if views else None
+    review_count = db.execute(
+        "SELECT COUNT(*) c FROM reviews WHERE user_id=%s", (u["id"],)).fetchone()["c"]
+    return render_template("plan.html", user=u, view=current, all_views=views,
+                           days_left=days_left(current["plan"]) if current else None,
+                           review_count=review_count, kinds=KIND_META)
+
+
+@app.route("/toggle", methods=["POST"])
+@login_required
+def toggle():
+    """Tick / untick an item. Ownership is enforced in the WHERE clause."""
+    u = current_user()
+    db = get_db()
+    payload = request.get_json(silent=True) or {}
+    item_id = payload.get("item_id")
+    try:
+        item_id = int(item_id)
+    except (TypeError, ValueError):
+        return jsonify({"error": "bad item"}), 400
+
+    # Confirm the item belongs to a plan this user is assigned to.
+    row = db.execute(
+        """SELECT i.id FROM items i
+           JOIN assignments a ON a.plan_id = i.plan_id AND a.user_id = %s
+           WHERE i.id = %s""",
+        (u["id"], item_id),
+    ).fetchone()
+    if not row:
+        return jsonify({"error": "not yours"}), 403
+
+    existing = db.execute(
+        "SELECT * FROM progress WHERE user_id=%s AND item_id=%s", (u["id"], item_id)
+    ).fetchone()
+
+    if existing and existing["done"]:
+        db.execute("UPDATE progress SET done=0, completed_at=NULL WHERE id=%s", (existing["id"],))
+        new_state = 0
+    elif existing:
+        db.execute("UPDATE progress SET done=1, completed_at=%s WHERE id=%s",
+                   (datetime.now().isoformat(timespec="seconds"), existing["id"]))
+        new_state = 1
+    else:
+        db.execute("INSERT INTO progress (user_id,item_id,done,completed_at) VALUES (%s,%s,1,%s)",
+                   (u["id"], item_id, datetime.now().isoformat(timespec="seconds")))
+        new_state = 1
+    db.commit()
+
+    item = db.execute("SELECT plan_id FROM items WHERE id=%s", (item_id,)).fetchone()
+    v = build_plan_view(item["plan_id"], u["id"])
+    return jsonify({"done": new_state, "plan_pct": v["pct"], "plan_done": v["done"],
+                    "plan_total": v["total"], "by_kind": v["by_kind"]})
+
+
+@app.route("/day/<int:day_no>/review", methods=["POST"])
+@login_required
+def day_review(day_no):
+    """The daily review — what did today's reading/audio actually do to you%s"""
+    u = current_user()
+    db = get_db()
+    plan_id = request.form.get("plan_id")
+    try:
+        plan_id = int(plan_id)
+    except (TypeError, ValueError):
+        flash("Missing plan.", "error")
+        return redirect(url_for("dashboard"))
+
+    if not db.execute("SELECT 1 FROM assignments WHERE plan_id=%s AND user_id=%s",
+                      (plan_id, u["id"])).fetchone():
+        flash("That plan isn't yours.", "error")
+        return redirect(url_for("dashboard"))
+
+    wins = (request.form.get("wins") or "").strip()
+    challenges = (request.form.get("challenges") or "").strip()
+    rating = request.form.get("rating") or None
+    if not wins and not challenges:
+        flash("Write at least a line before saving.", "error")
+        return redirect(url_for("dashboard"))
+
+    db.execute(
+        """INSERT INTO reviews (user_id,plan_id,week,day,wins,challenges,rating)
+           VALUES (%s,%s,%s,%s,%s,%s,%s)""",
+        (u["id"], plan_id, day_no, day_no, wins, challenges, rating))
+    db.commit()
+    flash("Review saved for today.", "ok")
+    return redirect(url_for("dashboard"))
+
+
+@app.route("/review", methods=["GET", "POST"])
+@login_required
+def review():
+    u = current_user()
+    db = get_db()
+    assigned = db.execute(
+        """SELECT pl.* FROM plans pl JOIN assignments a ON a.plan_id=pl.id
+           WHERE a.user_id=%s ORDER BY (pl.status='active') DESC, pl.id DESC""",
+        (u["id"],),
+    ).fetchall()
+
+    if request.method == "POST":
+        plan_id = request.form.get("plan_id")
+        try:
+            plan_id = int(plan_id)
+        except (TypeError, ValueError):
+            flash("Pick a plan first.", "error")
+            return redirect(url_for("review"))
+        ok = db.execute(
+            "SELECT 1 FROM assignments WHERE plan_id=%s AND user_id=%s", (plan_id, u["id"])
+        ).fetchone()
+        if not ok:
+            flash("That plan isn't yours.", "error")
+            return redirect(url_for("review"))
+        db.execute(
+            """INSERT INTO reviews (user_id,plan_id,week,wins,challenges,rating)
+               VALUES (%s,%s,%s,%s,%s,%s)""",
+            (u["id"], plan_id, request.form.get("week") or None,
+             (request.form.get("wins") or "").strip(),
+             (request.form.get("challenges") or "").strip(),
+             request.form.get("rating") or None),
+        )
+        db.commit()
+        flash("Review saved. This is how the season actually sticks.", "ok")
+        return redirect(url_for("review"))
+
+    entries = db.execute(
+        """SELECT r.*, pl.title AS plan_title FROM reviews r
+           JOIN plans pl ON pl.id = r.plan_id
+           WHERE r.user_id=%s ORDER BY r.id DESC""",
+        (u["id"],),
+    ).fetchall()
+    return render_template("review.html", user=u, plans=assigned, entries=entries)
+
+
+@app.route("/team")
+@login_required
+def team():
+    """The Board — everyone's progress, visible to everyone."""
+    u = current_user()
+    db = get_db()
+    plan = db.execute(
+        """SELECT pl.* FROM plans pl JOIN assignments a ON a.plan_id=pl.id
+           WHERE a.user_id=%s ORDER BY (pl.status='active') DESC, pl.id DESC LIMIT 1""",
+        (u["id"],),
+    ).fetchone()
+    if not plan:
+        return render_template("team.html", user=u, data=None)
+
+    data = build_leaderboard(plan["id"], viewer_id=u["id"])
+    me = next((b for b in data["board"] if b["is_you"]), None)
+    my_opt = db.execute(
+        "SELECT leaderboard_opt_in o FROM assignments WHERE plan_id=%s AND user_id=%s",
+        (plan["id"], u["id"])).fetchone()
+    return render_template("team.html", user=u, data=data, plan=plan, me=me,
+                           my_opt_in=bool(my_opt["o"]) if my_opt else True)
+
+
+@app.route("/checkin", methods=["POST"])
+@login_required
+def checkin():
+    """One tap: 'I'm showing up today.'"""
+    u = current_user()
+    db = get_db()
+    today_s = date.today().isoformat()
+    db.execute("INSERT INTO checkins (user_id,day) VALUES (%s,%s) ON CONFLICT DO NOTHING", (u["id"], today_s))
+    db.commit()
+    flash("Logged for today. That's the whole assignment — show up.", "ok")
+    return redirect(request.form.get("next") or url_for("team"))
+
+
+@app.route("/leaderboard/visibility", methods=["POST"])
+@login_required
+def leaderboard_visibility():
+    u = current_user()
+    db = get_db()
+    on = 1 if request.form.get("opt_in") == "1" else 0
+    db.execute("UPDATE assignments SET leaderboard_opt_in=%s WHERE user_id=%s", (on, u["id"]))
+    db.commit()
+    flash("Visibility updated." if on else "You're now hidden from the board.", "ok")
+    return redirect(url_for("team"))
+
+
+# --------------------------------------------------------------------- admin
+@app.route("/admin")
+@admin_required
+def admin_home():
+    u = current_user()
+    db = get_db()
+    plans = db.execute("SELECT * FROM plans ORDER BY id DESC").fetchall()
+    members = db.execute(
+        "SELECT * FROM users WHERE role='member' ORDER BY name"
+    ).fetchall()
+
+    roster = []
+    for m in members:
+        plans_for = db.execute(
+            """SELECT pl.id, pl.title FROM plans pl
+               JOIN assignments a ON a.plan_id=pl.id WHERE a.user_id=%s""",
+            (m["id"],),
+        ).fetchall()
+        summary = []
+        for p in plans_for:
+            v = build_plan_view(p["id"], m["id"])
+            summary.append({"id": p["id"], "title": p["title"],
+                            "pct": v["pct"], "done": v["done"], "total": v["total"]})
+        roster.append({"member": m, "plans": summary})
+
+    plan_stats = []
+    for p in plans:
+        n_items = db.execute("SELECT COUNT(*) c FROM items WHERE plan_id=%s",
+                             (p["id"],)).fetchone()["c"]
+        n_members = db.execute("SELECT COUNT(*) c FROM assignments WHERE plan_id=%s",
+                               (p["id"],)).fetchone()["c"]
+        plan_stats.append({"plan": p, "n_items": n_items, "n_members": n_members})
+
+    invites = db.execute(
+        """SELECT i.*, u.name AS created_name FROM invites i
+           LEFT JOIN users u ON u.id = i.created_by
+           ORDER BY i.id DESC LIMIT 25""").fetchall()
+
+    return render_template("admin.html", user=u, roster=roster,
+                           plan_stats=plan_stats, members=members,
+                           invites=invites, kinds=KIND_META)
+
+
+def _invite_token():
+    return secrets.token_urlsafe(24)
+
+
+@app.route("/admin/member/<int:user_id>")
+@admin_required
+def admin_member(user_id):
+    """One member's week / month / six-month picture."""
+    db = get_db()
+    plan = db.execute(
+        """SELECT pl.* FROM plans pl JOIN assignments a ON a.plan_id=pl.id
+           WHERE a.user_id=%s ORDER BY (pl.status='active') DESC, pl.id DESC LIMIT 1""",
+        (user_id,)).fetchone()
+    if not plan:
+        flash("That member isn't on a plan yet.", "warn")
+        return redirect(url_for("admin_home"))
+
+    st = member_stats(user_id, plan["id"])
+    if not st:
+        flash("No stats available.", "error")
+        return redirect(url_for("admin_home"))
+
+    recent = db.execute(
+        """SELECT r.*, LEFT(r.created_at::text,10) AS on_day
+           FROM reviews r WHERE r.user_id=%s ORDER BY r.id DESC LIMIT 8""",
+        (user_id,)).fetchall()
+
+    return render_template("admin_member.html", user=current_user(), m=st,
+                           plan=plan, recent=recent,
+                           days_left=days_left(plan))
+
+
+@app.route("/admin/insights")
+@admin_required
+def admin_insights():
+    """All members side by side: this week, this month, six months."""
+    db = get_db()
+    plan = db.execute(
+        "SELECT * FROM plans WHERE status='active' ORDER BY id DESC LIMIT 1").fetchone()
+    if not plan:
+        flash("No active plan.", "warn")
+        return redirect(url_for("admin_home"))
+    rows = admin_analytics(plan["id"])
+    return render_template("admin_insights.html", user=current_user(),
+                           rows=rows, plan=plan)
+
+
+@app.route("/admin/invites", methods=["POST"])
+@admin_required
+def create_invite():
+    u = current_user()
+    db = get_db()
+    email = (request.form.get("email") or "").strip().lower()
+    if not email or "@" not in email:
+        flash("Enter a valid email address.", "error")
+        return redirect(url_for("admin_home"))
+
+    existing = db.execute("SELECT id FROM users WHERE email=%s", (email,)).fetchone()
+    if existing:
+        flash(f"{email} already has an account.", "warn")
+        return redirect(url_for("admin_home"))
+
+    token = _invite_token()
+    db.execute("INSERT INTO invites (email, token, created_by) VALUES (%s,%s,%s)",
+               (email, token, u["id"]))
+    db.commit()
+    flash(f"Invite created for {email}. Copy the link below.", "ok")
+    return redirect(url_for("admin_home"))
+
+
+@app.route("/admin/invites/<int:invite_id>/revoke", methods=["POST"])
+@admin_required
+def revoke_invite(invite_id):
+    db = get_db()
+    db.execute("UPDATE invites SET revoked=1 WHERE id=%s", (invite_id,))
+    db.commit()
+    flash("Invite revoked.", "ok")
+    return redirect(url_for("admin_home"))
+
+
+@app.route("/admin/plans/new", methods=["POST"])
+@admin_required
+def create_plan():
+    db = get_db()
+    title = (request.form.get("title") or "").strip()
+    if not title:
+        flash("A plan needs a title.", "error")
+        return redirect(url_for("admin_home"))
+    pid = insert_returning_id("""INSERT INTO plans (title,subtitle,description,season_label,start_date,end_date,status)
+           VALUES (%s,%s,%s,%s,%s,%s,'active')""",
+        (title, request.form.get("subtitle"), request.form.get("description"),
+         request.form.get("season_label"),
+         request.form.get("start_date") or None, request.form.get("end_date") or None), )
+
+    for uid in request.form.getlist("assign_to"):
+        db.execute("INSERT INTO assignments (plan_id,user_id) VALUES (%s,%s) ON CONFLICT DO NOTHING",
+                   (pid, uid))
+    db.commit()
+    flash("Plan created. Now give it something to read, listen to and do.", "ok")
+    return redirect(url_for("admin_plan", plan_id=pid))
+
+
+@app.route("/admin/plans/<int:plan_id>")
+@admin_required
+def admin_plan(plan_id):
+    u = current_user()
+    db = get_db()
+    plan = db.execute("SELECT * FROM plans WHERE id=%s", (plan_id,)).fetchone()
+    if not plan:
+        flash("No such plan.", "error")
+        return redirect(url_for("admin_home"))
+    items = db.execute(
+        "SELECT * FROM items WHERE plan_id=%s ORDER BY COALESCE(day,week), position, id", (plan_id,)
+    ).fetchall()
+    assigned = db.execute(
+        """SELECT u.* FROM users u JOIN assignments a ON a.user_id=u.id
+           WHERE a.plan_id=%s ORDER BY u.name""",
+        (plan_id,),
+    ).fetchall()
+    all_members = db.execute("SELECT * FROM users WHERE role='member' ORDER BY name").fetchall()
+
+    per_member = [{"member": m, "view": build_plan_view(plan_id, m["id"])} for m in assigned]
+
+    return render_template("admin_plan.html", user=u, plan=plan, items=items,
+                           assigned=assigned, all_members=all_members,
+                           per_member=per_member, kinds=KIND_META)
+
+
+@app.route("/admin/plans/<int:plan_id>/items", methods=["POST"])
+@admin_required
+def add_item(plan_id):
+    db = get_db()
+    title = (request.form.get("title") or "").strip()
+    kind = request.form.get("kind")
+    if not title or kind not in KIND_META:
+        flash("Item needs a title and a valid type.", "error")
+        return redirect(url_for("admin_plan", plan_id=plan_id))
+    day_raw = request.form.get("day") or request.form.get("week") or 1
+    try:
+        day = int(day_raw)
+    except ValueError:
+        day = 1
+    week = day
+    pos = db.execute("SELECT COALESCE(MAX(position),0)+1 p FROM items WHERE plan_id=%s",
+                     (plan_id,)).fetchone()["p"]
+    db.execute(
+        """INSERT INTO items (plan_id,kind,title,source,url,note,week,day,position)
+           VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s)""",
+        (plan_id, kind, title, request.form.get("source"), request.form.get("url"),
+         request.form.get("note"), week, day, pos),
+    )
+    db.commit()
+    return redirect(url_for("admin_plan", plan_id=plan_id))
+
+
+@app.route("/admin/items/<int:item_id>/delete", methods=["POST"])
+@admin_required
+def delete_item(item_id):
+    db = get_db()
+    row = db.execute("SELECT plan_id FROM items WHERE id=%s", (item_id,)).fetchone()
+    db.execute("DELETE FROM items WHERE id=%s", (item_id,))
+    db.commit()
+    flash("Item removed.", "ok")
+    return redirect(url_for("admin_plan", plan_id=row["plan_id"] if row else 0))
+
+
+@app.route("/admin/plans/<int:plan_id>/assign", methods=["POST"])
+@admin_required
+def assign_members(plan_id):
+    db = get_db()
+    wanted = set(request.form.getlist("assign_to"))
+    existing = {str(r["user_id"]) for r in db.execute(
+        "SELECT user_id FROM assignments WHERE plan_id=%s", (plan_id,)).fetchall()}
+    for uid in wanted - existing:
+        db.execute("INSERT INTO assignments (plan_id,user_id) VALUES (%s,%s) ON CONFLICT DO NOTHING",
+                   (plan_id, uid))
+    for uid in existing - wanted:
+        db.execute("DELETE FROM assignments WHERE plan_id=%s AND user_id=%s", (plan_id, uid))
+    db.commit()
+    flash("Roster updated.", "ok")
+    return redirect(url_for("admin_plan", plan_id=plan_id))
+
+
+@app.route("/admin/plans/<int:plan_id>/status", methods=["POST"])
+@admin_required
+def plan_status(plan_id):
+    db = get_db()
+    new = request.form.get("status")
+    if new in ("active", "archived"):
+        db.execute("UPDATE plans SET status=%s WHERE id=%s", (new, plan_id))
+        db.commit()
+    return redirect(url_for("admin_plan", plan_id=plan_id))
+
+
+@app.route("/api/admin/member/<int:user_id>/plan/<int:plan_id>")
+@admin_required
+def api_member_plan(user_id, plan_id):
+    v = build_plan_view(plan_id, user_id)
+    if not v:
+        return jsonify({"error": "missing"}), 404
+    return jsonify({
+        "member": db_user_name(user_id), "plan": v["plan"]["title"],
+        "pct": v["pct"], "done": v["done"], "total": v["total"],
+        "by_kind": v["by_kind"],
+        "items": [{"id": i["id"], "title": i["title"], "kind": i["kind"],
+                   "done": i["done"], "week": i["week"]} for i in v["items"]],
+    })
+
+
+def db_user_name(uid):
+    row = get_db().execute("SELECT name FROM users WHERE id=%s", (uid,)).fetchone()
+    return row["name"] if row else "Unknown"
+
+
+# ── Startup migration ────────────────────────────────────────────────
+# Vercel is serverless: several instances can cold-start at the same moment
+# against a brand-new database. Postgres advisory locks make the DDL safe to
+# run concurrently, and a short retry covers the window where Neon is still
+# waking up. Failures are loud — a silent skip here is what makes deploys
+# "work" and then 500 on every page.
+_BOOTSTRAP_LOCK_ID = 918273645
+
+
+class NoDatabase(RuntimeError):
+    pass
+
+
+def ensure_owner(db):
+    """Guarantee a way in.
+
+    With SEED=0 a fresh database has zero accounts, so nobody could ever log
+    in — and the admin console (the only place invites are minted) needs an
+    admin to reach it. On an empty install we create the owner from
+    OWNER_EMAIL / OWNER_PASSWORD. If those aren't set we fall back to the
+    known demo owner so the deploy still works, but say so loudly.
+    """
+    if db.execute("SELECT COUNT(*) c FROM users").fetchone()["c"] > 0:
+        return
+
+    email = (os.environ.get("OWNER_EMAIL") or "admin@dreamteam.app").strip().lower()
+    password = os.environ.get("OWNER_PASSWORD") or "dreamteam"
+    name = (os.environ.get("OWNER_NAME") or "Daniel (Lead)").strip()
+
+    if not os.environ.get("OWNER_PASSWORD"):
+        print("[startup] WARNING: OWNER_PASSWORD not set — owner account uses the "
+              "default demo password. Set it in Vercel before real use.", flush=True)
+
+    insert_returning_id(
+        "INSERT INTO users (name,email,password_hash,role) VALUES (%s,%s,%s,'admin')",
+        (name, email, generate_password_hash(password)), db=db)
+    db.commit()
+    print(f"[startup] owner account created: {email}", flush=True)
+
+
+def _bootstrap(attempts=3):
+    import time
+
+    if not DATABASE_URL:
+        raise NoDatabase(
+            "DATABASE_URL is not set. In Vercel open Storage → Create Database "
+            "→ Neon, connect it to this project, then redeploy.")
+
+    seed = os.environ.get("SEED", "1") != "0"
+    last_exc = None
+    for attempt in range(1, attempts + 1):
+        try:
+            db = psycopg.connect(DATABASE_URL, row_factory=dict_row)
+            try:
+                db.execute("SELECT pg_advisory_lock(%s)", (_BOOTSTRAP_LOCK_ID,))
+                try:
+                    for stmt in _split_sql(SCHEMA):
+                        db.execute(stmt)
+                    db.commit()
+                    migrate(db)
+                    ensure_owner(db)
+                    if seed and db.execute(
+                            "SELECT COUNT(*) c FROM users").fetchone()["c"] == 0:
+                        seed_demo(db)
+                    db.commit()
+                finally:
+                    db.execute("SELECT pg_advisory_unlock(%s)", (_BOOTSTRAP_LOCK_ID,))
+            finally:
+                db.close()
+            print(f"[startup] schema ready (attempt {attempt})", flush=True)
+            return None
+        except Exception as exc:
+            last_exc = exc
+            print(f"[startup] attempt {attempt}/{attempts} failed: {exc}", flush=True)
+            time.sleep(1.5 * attempt)
+
+    print(f"[startup] FATAL: could not prepare database: {last_exc}", flush=True)
+    print("[startup] Set DATABASE_URL (Vercel → Storage → Neon) and redeploy.", flush=True)
+    return last_exc
+
+
+# NEVER raise during import on a serverless platform. An exception here makes
+# Vercel return a bare FUNCTION_INVOCATION_FAILED with no traceback and no
+# usable log, which tells you nothing. Instead we keep the failure, boot the
+# app anyway, and surface the reason on /healthz and on every page.
+BOOT_ERROR = None
+try:
+    _FAILED = _bootstrap()
+    if _FAILED is not None:
+        BOOT_ERROR = _FAILED
+except Exception as exc:
+    BOOT_ERROR = exc
+    print(f"[startup] FATAL: {exc}", flush=True)
+
+
+if __name__ == "__main__":
+    app.run(host="0.0.0.0", port=5000, debug=False)

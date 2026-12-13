@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
+  <defs>
+    <linearGradient id="hb" x1="0" y1="0" x2="0.9" y2="1">
+      <stop offset="0" stop-color="#5b8fd0"/>
+      <stop offset="0.55" stop-color="#3d68a8"/>
+      <stop offset="1" stop-color="#223f6d"/>
+    </linearGradient>
+    <linearGradient id="lf" x1="0.3" y1="0" x2="0.7" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#e4ecf7"/>
+    </linearGradient>
+  </defs>
+
+  <!-- blue heart -->
+  <path fill="url(#hb)"
+    d="M100,44
+       C92,29 73,19 55,22
+       C29,26 14,48 14,73
+       C14,111 48,142 100,179
+       C152,142 186,111 186,73
+       C186,48 171,26 145,22
+       C127,19 108,29 100,44 Z"/>
+
+  <!-- maple leaf nested inside -->
+  <g fill="url(#lf)">
+    <path d="M100 54
+             L109 78
+             L128 69
+             L122 93
+             L149 88
+             L131 107
+             L120 128
+             L100 145
+             L80 128
+             L69 107
+             L51 88
+             L78 93
+             L72 69
+             L91 78 Z"/>
+    <rect x="96.5" y="138" width="7" height="24" rx="3.5"/>
+  </g>
+</svg>

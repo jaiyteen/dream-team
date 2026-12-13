@@ -1,0 +1,189 @@
+{% extends "base.html" %}
+{% block title %}Admin · Dream Team
+<script>
+document.querySelectorAll('.copy-btn').forEach(function(btn){
+  btn.addEventListener('click', function(){
+    var text = btn.dataset.copy;
+    var done = function(){ var o=btn.textContent; btn.textContent='Copied ✓';
+      setTimeout(function(){ btn.textContent=o; }, 1600); };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done).catch(function(){ prompt('Copy this link:', text); });
+    } else { prompt('Copy this link:', text); }
+  });
+});
+</script>
+{% endblock %}
+{% block body %}
+<div class="wrap" style="padding-top:34px">
+  <div class="eyebrow">Plan owner</div>
+  <h1 class="serif page-h">Admin console</h1>
+  <p class="sub" style="margin-bottom:30px">You set the plan. They walk it out. Their ticks stay theirs.</p>
+
+  <!-- stats strip -->
+  <div class="strip">
+    <div class="stat"><div style="font-size:25px;font-weight:600;font-family:Georgia,serif">{{ plan_stats|length }}</div><div class="l">Plans</div></div>
+    <div class="stat"><div style="font-size:25px;font-weight:600;font-family:Georgia,serif">{{ members|length }}</div><div class="l">Dream Team</div></div>
+    <div class="stat"><div style="font-size:25px;font-weight:600;font-family:Georgia,serif">{{ plan_stats|sum(attribute='n_items') }}</div><div class="l">Total items</div></div>
+    <div class="stat"><div style="font-size:25px;font-weight:600;font-family:Georgia,serif">{{ plan_stats|selectattr('plan.status','equalto','active')|list|length }}</div><div class="l">Live season{{ '' if (plan_stats|selectattr('plan.status','equalto','active')|list|length)==1 else 's' }}</div></div>
+  </div>
+
+  <div style="display:flex;justify-content:space-between;align-items:center;margin:36px 0 14px">
+    <h2 class="serif" style="font-size:22px">Plans</h2>
+    <div style="display:flex;gap:9px">
+      <a class="btn sm ghost" href="{{ url_for('admin_insights') }}">Insights →</a>
+      <button class="btn sm gold" onclick="document.getElementById('newplan').style.display='block';this.style.display='none'">+ New plan</button>
+    </div>
+  </div>
+
+  <div class="card pad" id="newplan" style="display:none;margin-bottom:18px">
+    <h3 class="serif" style="font-size:18px;margin-bottom:18px">Create a Growth Plan</h3>
+    <form method="post" action="{{ url_for('create_plan') }}">
+      <div class="row two">
+        <div class="field"><label class="f">Title</label><input name="title" required placeholder="Foundations of Leadership"></div>
+        <div class="field"><label class="f">Season label</label><input name="season_label" placeholder="Season 2"></div>
+      </div>
+      <div class="field"><label class="f">Subtitle</label><input name="subtitle" placeholder="Season Two · The Dream Team"></div>
+      <div class="field"><label class="f">Description</label><textarea name="description" rows="2" placeholder="What is this season about?"></textarea></div>
+      <div class="row two">
+        <div class="field"><label class="f">Start date</label><input type="date" name="start_date"></div>
+        <div class="field"><label class="f">End date (closes the season)</label><input type="date" name="end_date"></div>
+      </div>
+      <div class="field">
+        <label class="f">Assign to</label>
+        <div style="display:flex;flex-wrap:wrap;gap:16px;padding:8px 0">
+          {% for m in members %}
+          <label style="display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:500;color:var(--text-soft);cursor:pointer">
+            <input type="checkbox" name="assign_to" value="{{ m['id'] }}"> {{ m['name'] }}
+          </label>
+          {% endfor %}
+        </div>
+      </div>
+      <button class="btn gold">Create plan →</button>
+    </form>
+  </div>
+
+  {% for ps in plan_stats %}
+    <div class="plan-row">
+      <div style="min-width:0">
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+          <b style="font-size:16px">{{ ps.plan['title'] }}</b>
+          <span class="pill {{ ps.plan['status'] }}">{{ ps.plan['status'] }}</span>
+        </div>
+        <div class="dim" style="font-size:12.5px;margin-top:4px">
+          {{ ps.n_items }} items · {{ ps.n_members }} member{{ '' if ps.n_members==1 else 's' }}
+          {% if ps.plan['end_date'] %} · closes {{ ps.plan['end_date'] }}{% endif %}
+        </div>
+      </div>
+      <a class="btn sm ghost" href="{{ url_for('admin_plan', plan_id=ps.plan['id']) }}">Manage →</a>
+    </div>
+  {% else %}
+    <div class="card empty"><div class="big">📋</div><p class="sub" style="margin:0">No plans yet. Create your first one.</p></div>
+  {% endfor %}
+
+
+  <div class="divider"></div>
+
+  <!-- ══ INVITES ══ -->
+  <h2 class="serif" style="font-size:22px;margin-bottom:5px">Invites</h2>
+  <p class="dim" style="font-size:12.5px;margin:0 0 16px">
+    Nobody can register without one of these. Each link works once and only for the email you name.
+  </p>
+
+  <div class="card pad" style="margin-bottom:16px">
+    <form method="post" action="{{ url_for('create_invite') }}" style="display:flex;gap:12px;align-items:end;flex-wrap:wrap">
+      <div class="field" style="flex:1;min-width:240px;margin:0">
+        <label class="f">Invite a leader</label>
+        <input type="email" name="email" required placeholder="name@email.com">
+      </div>
+      <button class="btn gold">Create invite link</button>
+    </form>
+  </div>
+
+  {% for inv in invites %}
+    {% set link = request.url_root.rstrip('/') ~ '/join/' ~ inv['token'] %}
+    <div class="inv-row {{ 'used' if inv['used_at'] }}{{ ' dead' if inv['revoked'] }}">
+      <div style="min-width:0;flex:1">
+        <div style="display:flex;align-items:center;gap:9px;flex-wrap:wrap">
+          <b style="font-size:14px">{{ inv['email'] }}</b>
+          {% if inv['used_at'] %}<span class="pill">claimed</span>
+          {% elif inv['revoked'] %}<span class="pill">revoked</span>
+          {% else %}<span class="pill active">open</span>{% endif %}
+        </div>
+        <div class="inv-link" title="{{ link }}">{{ link }}</div>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center">
+        {% if not inv['used_at'] and not inv['revoked'] %}
+          <button class="btn ghost sm copy-btn" data-copy="{{ link }}">Copy</button>
+          <form method="post" action="{{ url_for('revoke_invite', invite_id=inv['id']) }}">
+            <button class="btn danger sm">Revoke</button>
+          </form>
+        {% endif %}
+      </div>
+    </div>
+  {% else %}
+    <div class="card empty" style="padding:30px">
+      <p class="sub" style="margin:0">No invites yet. Create one above, then send the link.</p>
+    </div>
+  {% endfor %}
+
+  <div class="divider"></div>
+
+  <h2 class="serif" style="font-size:22px;margin-bottom:5px">Dream Team roster</h2>
+  <p class="dim" style="font-size:12.5px;margin:0 0 16px">Read-only here — you see their progress, you don't touch their record.</p>
+
+  {% for entry in roster %}
+    {% set m = entry.member %}
+    <div class="member-row">
+      <div style="display:flex;align-items:center;gap:14px;min-width:0">
+        <div style="width:40px;height:40px;border-radius:11px;flex:0 0 auto;
+          background:linear-gradient(150deg,rgba(217,86,61,.95),rgba(154,47,28,.95));
+          color:#ffffff;display:grid;place-items:center;font-weight:700;font-size:15px;
+          box-shadow:0 0 0 1px rgba(200,68,44,.3)">
+          {{ m['name'][0] }}
+        </div>
+        <div style="min-width:0">
+          <b style="font-size:15px">{{ m['name'] }}</b>
+          <div class="dim" style="font-size:12px;overflow:hidden;text-overflow:ellipsis">{{ m['email'] }}</div>
+        </div>
+      </div>
+      <div style="display:flex;gap:26px;flex-wrap:wrap;align-items:center">
+        {% for s in entry.plans %}
+          <div style="min-width:150px">
+            <div class="dim" style="font-size:10px;text-transform:uppercase;letter-spacing:.1em;font-weight:700">{{ s.title|truncate(20) }}</div>
+            <div style="display:flex;align-items:center;gap:9px;margin-top:6px">
+              <div class="bar" style="flex:1;min-width:72px"><i style="width:{{ s.pct }}%"></i></div>
+              <b style="font-size:12.5px;color:var(--gold-lite);min-width:32px">{{ s.pct }}%</b>
+            </div>
+            <div class="dim" style="font-size:11px;margin-top:4px">{{ s.done }}/{{ s.total }} items</div>
+          </div>
+        {% endfor %}
+        {% if not entry.plans %}
+          <div class="dim" style="font-size:13px;align-self:center">No plan assigned</div>
+        {% endif %}
+        <a class="btn ghost sm" href="{{ url_for('admin_member', user_id=m['id']) }}">Insights →</a>
+      </div>
+    </div>
+  {% else %}
+    <div class="card empty"><div class="big">👥</div><p class="sub" style="margin:0">No members have signed up yet.</p></div>
+  {% endfor %}
+</div>
+
+<style>
+  .strip{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+  .plan-row{display:flex;justify-content:space-between;align-items:center;gap:18px;flex-wrap:wrap;
+    padding:20px 22px;border:1px solid var(--line-soft);border-radius:15px;margin-bottom:10px;
+    background:rgba(255,255,255,.024);transition:.2s border,.2s background}
+  .plan-row:hover{border-color:rgba(200,68,44,.3);background:rgba(255,255,255,.045)}
+  .member-row{display:flex;justify-content:space-between;align-items:center;gap:20px;flex-wrap:wrap;
+    padding:18px 22px;border:1px solid var(--line-soft);border-radius:15px;margin-bottom:10px;
+    background:rgba(255,255,255,.024);transition:.2s border}
+  .member-row:hover{border-color:rgba(200,68,44,.28)}
+  .inv-row{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;
+    padding:14px 18px;border:1px solid var(--line-soft);border-radius:13px;margin-bottom:9px;
+    background:rgba(255,255,255,.022)}
+  .inv-row.used,.inv-row.dead{opacity:.55}
+  .inv-link{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;color:#7f92ad;
+    margin-top:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+  @media(max-width:760px){.strip{grid-template-columns:1fr 1fr}}
+</style>
+{% endblock %}

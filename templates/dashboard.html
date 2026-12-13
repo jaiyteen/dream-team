@@ -1,0 +1,262 @@
+{% extends "base.html" %}
+{% block title %}Today · Dream Team{% endblock %}
+{% block body %}
+<div class="wrap" style="padding-top:30px">
+
+{% if not today %}
+  <div class="card empty">
+    <div class="big">🌱</div>
+    <h2 class="serif" style="font-size:23px;color:var(--text)">No plan assigned yet</h2>
+    <p class="sub" style="max-width:44ch;margin:10px auto 0">Your Growth Plan hasn't been set up. It'll appear here the moment it is.</p>
+  </div>
+{% else %}
+  {% set d = today.today %}
+
+  <!-- ══ DAY HEADER ══ -->
+  <div class="daybar">
+    <div>
+      <div class="eyebrow">{{ today.plan['season_label'] or 'Growth Plan' }} · Day {{ today.day }}</div>
+      <h1 class="serif day-h">
+        {% if d.complete %}Today is done. 🍁{% else %}Today{% endif %}
+      </h1>
+      <div class="dim" style="font-size:12.5px;margin-top:5px">
+        {{ today_str }}
+        {% if days_left is not none and days_left > 0 %} · {{ days_left }} days left in the season{% endif %}
+      </div>
+    </div>
+    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+      {% if d.complete %}
+        <span class="pill-ok">✓ Day {{ today.day }} complete</span>
+      {% else %}
+        <span class="pill-todo">{{ d.done }}/{{ d.total }} tasks{% if not d.has_review %} · review pending{% endif %}</span>
+      {% endif %}
+      <a class="btn ghost sm" href="{{ url_for('full_plan') }}">Full season →</a>
+    </div>
+  </div>
+
+  <!-- ══ SEVEN-DAY STRIP ══ -->
+  <div class="strip">
+    {% for s in today.strip %}
+      <div class="spill {{ s.state }} {{ 'now' if s.day == today.day }}">
+        <div class="sp-n">{{ s.day }}</div>
+        <div class="sp-dot">
+          {% if s.state == 'complete' %}✓
+          {% elif s.state == 'partial' %}·
+          {% elif s.state == 'today' %}●
+          {% elif s.state == 'missed' %}✕
+          {% else %}–{% endif %}
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+
+  {% if today.before_start %}
+    <div class="flash warn" style="margin-top:18px">This season hasn't started yet — here's Day 1 so you can get ahead.</div>
+  {% endif %}
+
+  <!-- ══ CATCH-UP ══ -->
+  {% if today.backlog %}
+    <div class="catchup">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
+        <span style="font-size:15px">⏳</span>
+        <h3 style="font-size:14.5px">Still open from earlier</h3>
+      </div>
+      {% for b in today.backlog %}
+        <a class="cu-row" href="#day-{{ b.day }}">
+          <span class="cu-day">Day {{ b.day }}</span>
+          <span class="cu-txt">{{ b.done }}/{{ b.total }} done · <b style="color:#f0b9a8">{{ b.reason }}</b></span>
+          <span class="cu-go">Finish →</span>
+        </a>
+      {% endfor %}
+      {% if today.backlog_count > today.backlog|length %}
+        <div class="dim" style="font-size:12px;padding:4px 12px 0">
+          + {{ today.backlog_count - today.backlog|length }} earlier day{{ '' if today.backlog_count - today.backlog|length == 1 else 's' }} still open —
+          <a href="{{ url_for('full_plan') }}" style="color:var(--gold)">see full season</a>
+        </div>
+      {% endif %}
+    </div>
+  {% endif %}
+
+  <!-- ══ TODAY'S TASKS ══ -->
+  <div class="tasks">
+    {% for it in d.tasks %}
+      <div class="task {{ 'done' if it['done'] }}" id="item-{{ it['id'] }}">
+        <button class="tick {{ 'on' if it['done'] }}" data-id="{{ it['id'] }}" aria-label="toggle">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+        </button>
+        <div style="flex:1;min-width:0">
+          <div style="display:flex;gap:9px;align-items:center;flex-wrap:wrap">
+            <span class="kind">{{ kinds[it['kind']].icon }} {{ kinds[it['kind']].label }}</span>
+            {% if it['done'] %}<span class="done-tag">done</span>{% endif %}
+          </div>
+          <div class="task-t" style="margin-top:7px">{{ it['title'] }}</div>
+          {% if it['source'] %}<div class="task-meta">{{ it['source'] }}</div>{% endif %}
+          {% if it['note'] %}<div class="task-note">{{ it['note'] }}</div>{% endif %}
+          {% if it['url'] %}<a class="lnk" href="{{ it['url'] }}" target="_blank" rel="noopener">Open resource →</a>{% endif %}
+        </div>
+      </div>
+    {% else %}
+      <div class="card empty" style="padding:38px">
+        <div class="big">🌤️</div>
+        <p class="sub" style="margin:0">Nothing scheduled for Day {{ today.day }}. Rest is part of the plan.</p>
+      </div>
+    {% endfor %}
+  </div>
+
+  <!-- ══ DAILY REVIEW ══ -->
+  <div class="review-card {{ 'has' if d.has_review }}">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap">
+      <div>
+        <h2 class="serif" style="font-size:21px">Daily review</h2>
+        <p class="dim" style="font-size:13px;margin-top:4px">
+          {% if d.has_review %}You wrote this today. Edit it if you've changed your mind.{% else %}What did today's reading and audio actually do to you?{% endif %}
+        </p>
+      </div>
+      {% if d.has_review %}<span class="pill-ok">✓ Submitted</span>{% endif %}
+    </div>
+
+    <form method="post" action="{{ url_for('day_review', day_no=today.day) }}" style="margin-top:18px">
+      <input type="hidden" name="plan_id" value="{{ today.plan['id'] }}">
+      <div class="row two">
+        <div class="field">
+          <label class="f">What stood out / what moved?</label>
+          <textarea name="wins" rows="3" placeholder="One sentence is enough.">{{ d.review['wins'] if d.review else '' }}</textarea>
+        </div>
+        <div class="field">
+          <label class="f">What's resisting / what got in the way?</label>
+          <textarea name="challenges" rows="3" placeholder="Be honest, not tidy.">{{ d.review['challenges'] if d.review else '' }}</textarea>
+        </div>
+      </div>
+      <div style="display:flex;gap:14px;align-items:end;flex-wrap:wrap">
+        <div class="field" style="margin:0;min-width:180px">
+          <label class="f">Rate the day</label>
+          <select name="rating">
+            <option value="">—</option>
+            {% for n,lab in [(5,'5 · Excellent'),(4,'4 · Strong'),(3,'3 · Steady'),(2,'2 · Rough'),(1,'1 · Barely')] %}
+              <option value="{{ n }}" {{ 'selected' if d.review and d.review['rating']|string == n|string }}>{{ lab }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <button class="btn gold">{{ 'Update review' if d.has_review else 'Submit review' }}</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- ══ TEAM PULSE ══ -->
+  {% if board %}
+    <div class="pulse">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:14px">
+        <div>
+          <div class="eyebrow">Team pulse</div>
+          <h2 class="serif" style="font-size:20px;margin-top:8px">
+            {{ board.today_logged }} of {{ board.total_members }} logged today
+          </h2>
+        </div>
+        <a class="btn ghost sm" href="{{ url_for('team') }}">See the board →</a>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        {% for b in board.board %}
+          <span class="pchip {{ 'ok' if b.logged_today else 'quiet' }}">
+            <span class="pinit">{{ b.initial }}</span>{{ b.name.split()[0] }}
+            {% if b.logged_today %}✓{% endif %}
+          </span>
+        {% endfor %}
+      </div>
+    </div>
+  {% endif %}
+
+{% endif %}
+</div>
+
+<style>
+  .day-h{font-size:clamp(30px,4.6vw,46px);margin:12px 0 0;font-weight:400;line-height:1.06}
+  .daybar{display:flex;justify-content:space-between;align-items:flex-start;gap:18px;flex-wrap:wrap;margin-bottom:24px}
+  .pill-ok{font-size:12px;font-weight:700;color:#9fe6c8;background:rgba(63,158,116,.14);
+    padding:8px 14px;border-radius:99px;box-shadow:inset 0 0 0 1px rgba(63,158,116,.3);white-space:nowrap}
+  .pill-todo{font-size:12px;font-weight:700;color:#f0b9a8;background:rgba(200,68,44,.12);
+    padding:8px 14px;border-radius:99px;box-shadow:inset 0 0 0 1px rgba(200,68,44,.28);white-space:nowrap}
+
+  .strip{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}
+  .spill{flex:1;min-width:56px;text-align:center;padding:11px 6px;border-radius:12px;
+    border:1px solid var(--line-soft);background:rgba(255,255,255,.022)}
+  .spill.now{box-shadow:inset 0 0 0 1.5px rgba(200,68,44,.55);background:rgba(200,68,44,.08)}
+  .sp-n{font-size:9px;font-weight:800;letter-spacing:.1em;color:#6d819c;text-transform:uppercase}
+  .sp-dot{font-size:13px;margin-top:5px;font-weight:700}
+  .spill.complete .sp-dot{color:#4fbe8b} .spill.complete{border-color:rgba(63,158,116,.3);background:rgba(63,158,116,.08)}
+  .spill.partial .sp-dot{color:var(--gold-lite)}
+  .spill.missed .sp-dot{color:#8b5a4e} .spill.missed{background:rgba(212,103,74,.05)}
+  .spill.rest .sp-dot{color:#3c4a5c}
+  .spill.today{border-color:rgba(200,68,44,.45);background:rgba(200,68,44,.1)}
+  .spill.today .sp-dot{color:var(--gold)}
+
+  .catchup{border:1px solid rgba(200,68,44,.28);background:rgba(200,68,44,.05);
+    border-radius:15px;padding:16px 18px;margin-top:18px}
+  .cu-row{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:10px;
+    text-decoration:none;background:rgba(255,255,255,.03);margin-bottom:7px;transition:.15s background}
+  .cu-row:hover{background:rgba(255,255,255,.07)}
+  .cu-day{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#f0b9a8;min-width:56px}
+  .cu-txt{font-size:12.5px;color:var(--text-soft);flex:1}
+  .cu-go{font-size:12px;font-weight:700;color:var(--gold)}
+
+  .tasks{margin-top:22px;display:flex;flex-direction:column;gap:11px}
+  .task{display:flex;gap:15px;align-items:flex-start;padding:20px 21px;border:1px solid var(--line);
+    border-radius:16px;background:linear-gradient(170deg,rgba(255,255,255,.035),rgba(255,255,255,.012));
+    transition:.2s border,.2s background}
+  .task:hover{border-color:rgba(200,68,44,.3)}
+  .task.done{background:rgba(63,158,116,.06);border-color:rgba(63,158,116,.26)}
+  .task-t{font-weight:600;font-size:17px;letter-spacing:-.015em;line-height:1.3}
+  .task.done .task-t{text-decoration:line-through;text-decoration-color:rgba(255,255,255,.25);color:var(--muted)}
+  .task-meta{font-size:12.5px;color:var(--muted);margin-top:4px}
+  .task-note{font-size:13px;color:var(--text-soft);margin-top:10px;padding:10px 13px;
+    background:rgba(200,68,44,.06);border-left:2px solid rgba(200,68,44,.5);border-radius:0 8px 8px 0}
+  .done-tag{font-size:9px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;
+    color:#9fe6c8;background:rgba(63,158,116,.16);padding:2px 7px;border-radius:4px}
+  .tick{flex:0 0 auto;width:26px;height:26px;border-radius:8px;border:1.6px solid #33455f;
+    background:rgba(255,255,255,.03);cursor:pointer;display:grid;place-items:center;padding:0;transition:.2s all}
+  .tick:hover{border-color:var(--gold);box-shadow:0 0 0 3px rgba(200,68,44,.14)}
+  .tick.on{background:linear-gradient(150deg,#4fbe8b,var(--green));border-color:transparent;
+    box-shadow:0 0 18px -2px rgba(63,158,116,.65)}
+  .tick svg{opacity:0;transition:.2s;transform:scale(.7)}
+  .tick.on svg{opacity:1;transform:scale(1)}
+
+  .review-card{margin-top:22px;padding:26px 28px;border-radius:18px;border:1px solid var(--line);
+    background:linear-gradient(165deg,#1a2438,#121a2a)}
+  .review-card.has{border-color:rgba(63,158,116,.3)}
+
+  .pulse{margin-top:22px;padding:22px 24px;border-radius:16px;border:1px solid var(--line-soft);
+    background:rgba(255,255,255,.022)}
+  .pchip{display:inline-flex;align-items:center;gap:7px;font-size:12.5px;padding:6px 12px 6px 6px;
+    border-radius:99px;background:rgba(255,255,255,.045);color:#8fa3bf;
+    box-shadow:inset 0 0 0 1px var(--line)}
+  .pchip.ok{background:rgba(63,158,116,.14);color:#9fe6c8;box-shadow:inset 0 0 0 1px rgba(63,158,116,.28)}
+  .pinit{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:10px;
+    font-weight:800;background:rgba(255,255,255,.1);color:inherit}
+  @media(max-width:640px){.review-card{padding:20px}.task{padding:16px}}
+</style>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function(){
+  document.querySelectorAll('.tick').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var id = btn.dataset.id; btn.disabled = true;
+      fetch('/toggle', {method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({item_id:id})})
+      .then(function(r){ if(!r.ok) throw new Error(); return r.json(); })
+      .then(function(data){
+        btn.classList.toggle('on', !!data.done);
+        var row=document.getElementById('item-'+id);
+        if(row) row.classList.toggle('done', !!data.done);
+        if (window.celebrate && data.plan_pct > 0 && data.plan_pct % 25 === 0) window.celebrate();
+        // nudge the header count without a reload
+        var pill=document.querySelector('.pill-todo');
+        if(pill) pill.textContent = pill.textContent.replace(/^\d+/, data.plan_done);
+      })
+      .catch(function(){ alert('Could not save that tick.'); })
+      .finally(function(){ btn.disabled=false; });
+    });
+  });
+})();
+</script>
+{% endblock %}

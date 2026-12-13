@@ -1,0 +1,170 @@
+{% extends "base.html" %}
+{% block title %}Dream Team · Growth Plan{% endblock %}
+{% block body %}
+
+<!-- ── HERO ─────────────────────────────────── -->
+<section class="hero">
+  <div class="hero-bg"></div>
+  <div class="hero-veil"></div>
+  <div class="wrap hero-in">
+
+    <div class="hero-copy">
+      <div class="eyebrow">The Dream Team · Core Leaders</div>
+      <h1 class="serif hero-h">Formation,<br><em>not information.</em></h1>
+      <div class="hero-pair">💙🍁 <span>the Dream Team</span></div>
+      <p class="hero-p">
+        A personal Growth Plan for the leaders closest to the work.
+        Books to read. Messages to sit with. Assignments to actually do.
+        A season that opens, and a season that closes.
+      </p>
+
+      <div class="chips">
+        <span class="chip">📖 Reading</span>
+        <span class="chip">🎧 Audio</span>
+        <span class="chip">✅ Assignments</span>
+        <span class="chip">✍️ Review</span>
+      </div>
+
+      <div class="demo">
+        <div class="demo-h">Jump straight in · no login needed</div>
+        <div style="display:flex;gap:9px;flex-wrap:wrap">
+          <a class="btn gold sm" href="{{ url_for('demo_login', role='admin') }}">Enter as Owner →</a>
+          <a class="btn ghost sm" href="{{ url_for('demo_login', role='member') }}">Enter as Member →</a>
+        </div>
+        <div class="demo-pw" style="margin-top:13px">
+          or log in manually &mdash; <code>admin@dreamteam.app</code> / <code>dreamteam</code>
+        </div>
+      </div>
+    </div>
+
+    <!-- auth card -->
+    <div class="auth">
+      <div class="card pad" style="padding:30px">
+        <div id="pane-login">
+          <h2 class="serif" style="font-size:23px;margin-bottom:5px">Welcome back</h2>
+          <p class="sub" style="font-size:13.5px;margin:0 0 22px">Pick up where you left off.</p>
+          <form method="post" action="{{ url_for('login') }}">
+            <div class="field"><label class="f">Email</label><input type="email" name="email" required placeholder="you@team.com" autocomplete="email"></div>
+            <div class="field"><label class="f">Password</label><input type="password" name="password" required placeholder="••••••••" autocomplete="current-password"></div>
+            <button class="btn gold" style="width:100%">Log in</button>
+          </form>
+          <p class="auth-alt" style="color:#7f92ad">
+            Inner Circle members only. Access is by invitation —
+            <span style="color:var(--text-soft)">check your invite link.</span>
+          </p>
+        </div>
+
+        <div id="pane-register" style="display:none">
+          <h2 class="serif" style="font-size:23px;margin-bottom:5px">Create your account</h2>
+          <p class="sub" style="font-size:13.5px;margin:0 0 22px">You'll land on the active Growth Plan immediately.</p>
+          <form method="post" action="{{ url_for('register') }}">
+            <div class="field"><label class="f">Full name</label><input name="name" required placeholder="Grace Adeyemi" autocomplete="name"></div>
+            <div class="field"><label class="f">Email</label><input type="email" name="email" required placeholder="you@team.com" autocomplete="email"></div>
+            <div class="field"><label class="f">Password</label><input type="password" name="password" required minlength="6" placeholder="At least 6 characters" autocomplete="new-password"></div>
+            <button class="btn gold" style="width:100%">Create account</button>
+          </form>
+          <p class="auth-alt">Already have one? <a href="#" onclick="switchPane('login');return false">Log in</a></p>
+        </div>
+      </div>
+      <div class="auth-note">Dream Team only · accounts are individual and private</div>
+    </div>
+  </div>
+</section>
+
+<!-- ── HOW IT WORKS ─────────────────────────── -->
+<section class="wrap" style="padding:70px 26px 20px">
+  <div class="eyebrow">How the season runs</div>
+  <h2 class="serif" style="font-size:30px;margin:14px 0 34px;max-width:20ch">A plan with a shape, not a feed.</h2>
+  <div class="steps">
+    <div class="step">
+      <div class="step-n">01</div>
+      <h3>You set the plan</h3>
+      <p>Books, audio and assignments — each with an instruction, grouped into weeks, under a season with a closing date.</p>
+    </div>
+    <div class="step">
+      <div class="step-n">02</div>
+      <h3>They walk it out</h3>
+      <p>Each leader gets their own account and their own progress. Nothing is shared, nothing is compared behind closed doors.</p>
+    </div>
+    <div class="step">
+      <div class="step-n">03</div>
+      <h3>You watch it move</h3>
+      <p>See exactly where each person is — reading done, audio heard, assignments completed — without touching their record.</p>
+    </div>
+    <div class="step">
+      <div class="step-n">04</div>
+      <h3>They close it well</h3>
+      <p>At season's end, a written review: what grew, what didn't, what changes next time.</p>
+    </div>
+  </div>
+</section>
+
+<style>
+  /* hero */
+  .hero{position:relative;overflow:hidden;min-height:640px;display:flex;align-items:center}
+  .hero-bg{position:absolute;inset:0;
+    background:url("{{ url_for('static', filename='hero.jpg') }}") center 38%/cover no-repeat;
+    transform:scale(1.03)}
+  .hero-veil{position:absolute;inset:0;
+    background:
+      linear-gradient(100deg,rgba(8,11,18,.97) 0%,rgba(8,11,18,.90) 34%,rgba(8,11,18,.52) 62%,rgba(8,11,18,.30) 100%),
+      radial-gradient(760px 430px at 74% 26%,rgba(200,68,44,.16),transparent 70%),
+      radial-gradient(500px 320px at 88% 74%,rgba(91,140,201,.10),transparent 72%);}
+  .hero-in{position:relative;display:grid;grid-template-columns:1.08fr .92fr;gap:60px;
+    align-items:center;padding-top:64px;padding-bottom:64px;width:100%}
+  .hero-h{font-size:clamp(38px,5.4vw,62px);line-height:1.03;margin:16px 0 0;font-weight:400}
+  .hero-h em{font-style:italic;color:var(--gold-lite);
+    text-shadow:0 0 40px rgba(200,68,44,.35)}
+  .hero-pair{display:flex;align-items:center;gap:11px;margin-top:20px;font-size:14px;
+    letter-spacing:.02em;color:#8fa3bf}
+  .hero-pair span{font-size:10.5px;font-weight:800;letter-spacing:.19em;text-transform:uppercase;
+    color:#e8806a}
+  .hero-p{font-size:16.5px;line-height:1.65;color:var(--text-soft);max-width:46ch;margin:22px 0 0}
+  .chips{display:flex;gap:9px;flex-wrap:wrap;margin-top:26px}
+  .chip{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;
+    color:var(--text-soft);background:rgba(255,255,255,.05);border:1px solid var(--line);
+    padding:7px 12px;border-radius:99px;backdrop-filter:blur(6px)}
+  .demo{margin-top:30px;padding:16px 18px;border-left:2px solid rgba(200,68,44,.45);
+    background:rgba(255,255,255,.028);border-radius:0 12px 12px 0;backdrop-filter:blur(8px);max-width:430px}
+  .demo-h{font-size:10.5px;font-weight:700;letter-spacing:.15em;text-transform:uppercase;color:var(--gold);margin-bottom:11px}
+  .demo-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .demo-r{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;font-weight:700;margin-bottom:3px}
+  .demo code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;color:var(--text-soft)}
+  .demo-pw{font-size:11.5px;color:var(--muted);margin-top:12px;padding-top:11px;border-top:1px solid var(--line-soft)}
+  .demo-pw code{background:rgba(200,68,44,.14);color:var(--gold-lite);padding:2px 7px;border-radius:5px;font-size:11.5px}
+
+  .auth{position:relative}
+  .auth .card{box-shadow:0 40px 90px -30px rgba(0,0,0,.95), 0 0 0 1px rgba(255,255,255,.05), 0 0 70px -20px rgba(200,68,44,.28);
+    background:linear-gradient(170deg,rgba(30,26,36,.96),rgba(16,14,20,.98));backdrop-filter:blur(20px)}
+  .auth-alt{font-size:13px;color:var(--muted);text-align:center;margin:17px 0 0}
+  .auth-alt a{color:var(--gold);font-weight:600;text-decoration:none}
+  .auth-alt a:hover{color:var(--gold-lite)}
+  .auth-note{text-align:center;font-size:11px;color:#55657d;margin-top:14px;letter-spacing:.05em}
+
+  /* steps */
+  .steps{display:grid;grid-template-columns:repeat(4,1fr);gap:18px}
+  .step{padding:24px 20px;border:1px solid var(--line-soft);border-radius:16px;
+    background:linear-gradient(170deg,rgba(255,255,255,.032),rgba(255,255,255,.012));transition:.25s border,.25s transform}
+  .step:hover{border-color:rgba(200,68,44,.32);transform:translateY(-3px)}
+  .step-n{font-family:Georgia,serif;font-size:26px;color:rgba(200,68,44,.5);margin-bottom:12px;line-height:1}
+  .step h3{font-size:15.5px;margin-bottom:7px;letter-spacing:-.01em}
+  .step p{font-size:13px;color:var(--muted);line-height:1.6;margin:0}
+
+  @media(max-width:980px){
+    .hero-in{grid-template-columns:1fr;gap:36px}
+    .steps{grid-template-columns:1fr 1fr}
+    .hero{min-height:auto}
+    .demo-grid{grid-template-columns:1fr}
+  }
+  @media(max-width:620px){.steps{grid-template-columns:1fr}.hero-veil{background:linear-gradient(180deg,rgba(8,11,18,.94),rgba(8,11,18,.86))}}
+</style>
+{% endblock %}
+{% block scripts %}
+<script>
+function switchPane(which){
+  document.getElementById('pane-login').style.display = which==='login'?'block':'none';
+  document.getElementById('pane-register').style.display = which==='register'?'block':'none';
+}
+{% if request.args.get('mode')=='register' %}switchPane('register');{% endif %}
+</script>
+{% endblock %}

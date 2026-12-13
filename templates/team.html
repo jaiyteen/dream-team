@@ -1,0 +1,204 @@
+{% extends "base.html" %}
+{% block title %}The Board · Dream Team{% endblock %}
+{% block body %}
+<div class="wrap" style="padding-top:34px">
+
+{% if not data %}
+  <div class="card empty">
+    <div class="big">🌱</div>
+    <h2 class="serif" style="font-size:23px;color:var(--text)">No plan yet</h2>
+    <p class="sub" style="max-width:44ch;margin:10px auto 0">Once you're on a Growth Plan, the board fills up.</p>
+  </div>
+{% else %}
+
+  <div class="eyebrow">Accountability</div>
+  <h1 class="serif page-h">The Board</h1>
+  <p class="sub" style="max-width:58ch;margin-bottom:28px">
+    Who's moving and who's quiet. Visibility is the point — nobody grows alone in the dark.
+  </p>
+
+  <!-- ══ TODAY ══ -->
+  <div class="today-card">
+    <div class="tc-glow"></div>
+    <div class="tc-in">
+      <div>
+        <div class="eyebrow" style="color:var(--gold)">Today · {{ data.today_str }}</div>
+        <div class="tc-big">
+          <b>{{ data.today_logged }}</b><span class="dim"> / {{ data.total_members }}</span>
+        </div>
+        <div class="dim" style="font-size:12.5px;margin-top:2px">have logged their plan today</div>
+      </div>
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+        {% if me and me.logged_today %}
+          <span class="done-badge">✓ You're logged today</span>
+        {% else %}
+          <form method="post" action="{{ url_for('checkin') }}">
+            <input type="hidden" name="next" value="{{ request.full_path }}">
+            <button class="btn gold">Log today's plan →</button>
+          </form>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- who has / hasn't -->
+    <div class="tc-strip">
+      <div class="tc-col">
+        <div class="tc-lbl ok">Logged today</div>
+        <div class="tc-names">
+          {% for b in data.board if b.logged_today %}
+            <span class="chip-name {{ 'you' if b.is_you }}">{{ b.initial }} {{ b.name.split()[0] }}</span>
+          {% else %}
+            <span class="dim" style="font-size:12.5px">Nobody yet — be first.</span>
+          {% endfor %}
+        </div>
+      </div>
+      <div class="tc-col">
+        <div class="tc-lbl quiet">Not yet</div>
+        <div class="tc-names">
+          {% for b in data.board if not b.logged_today %}
+            <span class="chip-name quiet {{ 'you' if b.is_you }}">{{ b.initial }} {{ b.name.split()[0] }}</span>
+          {% else %}
+            <span class="dim" style="font-size:12.5px">Everyone showed up. 🍁</span>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ BOARD ══ -->
+  <div style="display:flex;justify-content:space-between;align-items:end;margin:40px 0 16px;gap:16px;flex-wrap:wrap">
+    <h2 class="serif" style="font-size:24px">Standings</h2>
+    <div class="dim" style="font-size:12px">Ranked by completion, then consistency</div>
+  </div>
+
+  <div class="board">
+    <div class="board-head">
+      <div>#</div><div>Member</div><div>Reading</div><div>Audio</div><div>Activity</div>
+      <div>Streak</div><div style="text-align:right">Progress</div>
+    </div>
+
+    {% for b in data.board %}
+      <div class="brow {{ 'is-you' if b.is_you }}">
+        <div class="rank {{ 'top' if b.rank <= 3 }}">
+          {% if b.rank == 1 %}🥇{% elif b.rank == 2 %}🥈{% elif b.rank == 3 %}🥉{% else %}{{ b.rank }}{% endif %}
+        </div>
+
+        <div class="who">
+          <div class="ava {{ 'me' if b.is_you }}">{{ b.initial }}</div>
+          <div style="min-width:0">
+            <div class="nm">{{ b.name }}{% if b.is_you %} <span class="you-tag">you</span>{% endif %}</div>
+            <div class="sub-l">
+              {% if b.logged_today %}<span class="dot ok"></span>logged today
+              {% elif b.last_active %}last seen {{ b.last_active }}
+              {% else %}no activity yet{% endif %}
+            </div>
+          </div>
+        </div>
+
+        <div class="kc">{{ b.by_kind.get('book',{}).get('done',0) }}/{{ b.by_kind.get('book',{}).get('total',0) }}</div>
+        <div class="kc">{{ b.by_kind.get('audio',{}).get('done',0) }}/{{ b.by_kind.get('audio',{}).get('total',0) }}</div>
+        <div class="kc">{{ b.by_kind.get('activity',{}).get('done',0) }}/{{ b.by_kind.get('activity',{}).get('total',0) }}</div>
+
+        <div class="streak">
+          {% if b.streak %}<b>{{ b.streak }}</b><span>day{{ '' if b.streak==1 else 's' }}</span>
+          {% else %}<span class="dim">—</span>{% endif %}
+        </div>
+
+        <div class="pcell">
+          <div class="bar" style="flex:1"><i style="width:{{ b.pct }}%"></i></div>
+          <b class="pct-n">{{ b.pct }}%</b>
+        </div>
+      </div>
+    {% else %}
+      <div class="empty" style="padding:40px">Nobody on the board yet.</div>
+    {% endfor %}
+  </div>
+
+  <!-- how ranking works + privacy -->
+  <div class="foot-grid">
+    <div class="card pad">
+      <h3 style="font-size:15px;margin-bottom:8px">How ranking works</h3>
+      <p class="dim" style="font-size:12.5px;line-height:1.7;margin:0">
+        Ordered by <b style="color:var(--text-soft)">% of plan complete</b> first, then by
+        <b style="color:var(--text-soft)">active days</b> so consistency breaks ties.
+        A <b style="color:var(--text-soft)">streak</b> counts consecutive days you logged
+        or ticked something. Unticking an item lowers your % — the board follows reality.
+      </p>
+    </div>
+    <div class="card pad">
+      <h3 style="font-size:15px;margin-bottom:8px">Your visibility</h3>
+      <p class="dim" style="font-size:12.5px;line-height:1.7;margin:0 0 12px">
+        {% if my_opt_in %}You appear on the board and others can see your progress.
+        {% else %}You're hidden — you can see others, but your progress isn't shown.{% endif %}
+      </p>
+      <form method="post" action="{{ url_for('leaderboard_visibility') }}">
+        <input type="hidden" name="opt_in" value="{{ '0' if my_opt_in else '1' }}">
+        <button class="btn ghost sm">{{ 'Hide me from the board' if my_opt_in else 'Show me on the board' }}</button>
+      </form>
+    </div>
+  </div>
+
+{% endif %}
+</div>
+
+<style>
+  .today-card{position:relative;overflow:hidden;border:1px solid var(--line);border-radius:20px;
+    background:linear-gradient(165deg,#1c2740,#131b28 60%,#111823);
+    box-shadow:0 26px 60px -28px rgba(0,0,0,.9), inset 0 1px 0 rgba(255,255,255,.05)}
+  .tc-glow{position:absolute;top:-130px;left:-60px;width:400px;height:400px;border-radius:50%;
+    background:radial-gradient(circle,rgba(200,68,44,.16),transparent 68%);pointer-events:none}
+  .tc-in{position:relative;display:flex;justify-content:space-between;align-items:center;
+    gap:20px;padding:26px 28px;flex-wrap:wrap}
+  .tc-big{font-family:Georgia,serif;font-size:44px;line-height:1;margin-top:10px;letter-spacing:-.03em}
+  .tc-strip{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:1px;
+    background:var(--line-soft);border-top:1px solid var(--line-soft)}
+  .tc-col{background:#131b26;padding:16px 28px 20px}
+  .tc-lbl{font-size:10px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;margin-bottom:9px}
+  .tc-lbl.ok{color:#84dcb6} .tc-lbl.quiet{color:#7f92ad}
+  .tc-names{display:flex;gap:7px;flex-wrap:wrap}
+  .chip-name{font-size:12px;padding:5px 11px;border-radius:99px;background:rgba(63,158,116,.14);
+    color:#9fe6c8;box-shadow:inset 0 0 0 1px rgba(63,158,116,.28);white-space:nowrap}
+  .chip-name.quiet{background:rgba(255,255,255,.045);color:#8fa3bf;box-shadow:inset 0 0 0 1px var(--line)}
+  .chip-name.you{outline:1.5px solid rgba(200,68,44,.6);outline-offset:1px}
+  .done-badge{font-size:12.5px;font-weight:700;color:#9fe6c8;background:rgba(63,158,116,.14);
+    padding:8px 15px;border-radius:10px;box-shadow:inset 0 0 0 1px rgba(63,158,116,.3)}
+
+  .board{border:1px solid var(--line);border-radius:16px;overflow:hidden;background:#0f1723}
+  .board-head,.brow{display:grid;grid-template-columns:46px 1fr 66px 60px 66px 74px 1.15fr;
+    gap:10px;align-items:center;padding:13px 20px}
+  .board-head{background:#141d2a;border-bottom:1px solid var(--line);
+    font-size:9.5px;font-weight:800;letter-spacing:.13em;text-transform:uppercase;color:#6d819c}
+  .brow{border-bottom:1px solid rgba(34,48,63,.6);transition:.18s background}
+  .brow:last-child{border-bottom:0}
+  .brow:hover{background:rgba(255,255,255,.028)}
+  .brow.is-you{background:rgba(200,68,44,.07);box-shadow:inset 3px 0 0 var(--gold)}
+  .rank{font-size:14px;font-weight:700;color:#6d819c;text-align:center;font-family:Georgia,serif}
+  .rank.top{font-size:18px}
+  .who{display:flex;align-items:center;gap:11px;min-width:0}
+  .ava{width:34px;height:34px;border-radius:10px;flex:0 0 auto;display:grid;place-items:center;
+    font-weight:700;font-size:13.5px;color:#c7d6e8;background:linear-gradient(150deg,#24344b,#1a2433);
+    box-shadow:inset 0 0 0 1px rgba(91,140,201,.24)}
+  .ava.me{background:linear-gradient(150deg,#e0654c,#a8321d);color:#fff;
+    box-shadow:inset 0 0 0 1px rgba(255,152,120,.4)}
+  .nm{font-size:13.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .you-tag{font-size:8.5px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;
+    color:#ff9b8d;background:rgba(200,68,44,.16);padding:2px 6px;border-radius:4px;margin-left:4px}
+  .sub-l{font-size:10.5px;color:#6d819c;margin-top:1px;display:flex;align-items:center;gap:5px}
+  .dot{width:6px;height:6px;border-radius:50%;display:inline-block}
+  .dot.ok{background:#3f9e74;box-shadow:0 0 7px rgba(63,158,116,.9)}
+  .kc{font-size:12px;color:#8fa3bf;font-variant-numeric:tabular-nums}
+  .streak b{font-size:13.5px;color:var(--gold-lite)}
+  .streak span{font-size:10.5px;color:#6d819c;margin-left:2px}
+  .pcell{display:flex;align-items:center;gap:10px}
+  .pct-n{font-size:12.5px;color:#c7d6e8;min-width:36px;text-align:right;font-variant-numeric:tabular-nums}
+
+  .foot-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:26px}
+  @media(max-width:900px){
+    .board-head{display:none}
+    .brow{grid-template-columns:38px 1fr 74px;gap:8px;padding:14px 16px}
+    .brow .kc,.brow .streak{display:none}
+    .tc-strip{grid-template-columns:1fr}
+    .foot-grid{grid-template-columns:1fr}
+  }
+</style>
+{% endblock %}
