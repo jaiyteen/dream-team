@@ -89,6 +89,13 @@
   .flash.ok{background:rgba(63,158,116,.11);border-color:rgba(63,158,116,.35);color:#8fe0bd}
   .flash.error{background:rgba(212,103,74,.11);border-color:rgba(212,103,74,.35);color:#f0a48c}
   .flash.warn{background:rgba(200,68,44,.10);border-color:rgba(200,68,44,.32);color:#f0b9a8}
+  .pw{position:relative}
+  .pw input{padding-right:66px}
+  .pw-btn{position:absolute;right:7px;top:50%;transform:translateY(-50%);
+    background:transparent;border:1px solid var(--line);color:var(--muted);
+    border-radius:8px;font-size:10px;font-weight:800;letter-spacing:.09em;
+    text-transform:uppercase;padding:5px 9px;cursor:pointer;transition:.15s}
+  .pw-btn:hover{color:var(--text);border-color:var(--muted)}
 
   input,textarea,select{width:100%;font:inherit;font-size:14px;padding:12px 14px;
     border:1px solid var(--line);border-radius:11px;background:rgba(255,255,255,.035);
@@ -180,7 +187,7 @@
     <a class="brand" href="{{ url_for('dashboard') }}"><span class="mark"><img src="{{ url_for('static', filename='mark.svg') }}" alt="" width="26" height="26"></span><span>Dream Team<span class="brand-dot">·</span><span class="brand-sub">Growth Plan</span></span></a>
     <nav class="nav">
       <a href="{{ url_for('dashboard') }}" class="{{ 'on' if request.endpoint=='dashboard' }}">Today</a>
-      <a href="{{ url_for('full_plan') }}" class="{{ 'on' if request.endpoint=='full_plan' }}">Full Season</a>
+      <a href="{{ url_for('full_plan') }}" class="{{ 'on' if request.endpoint=='full_plan' }}">Full Plan</a>
       <a href="{{ url_for('team') }}" class="{{ 'on' if request.endpoint=='team' }}">The Board</a>
       <a href="{{ url_for('review') }}" class="{{ 'on' if request.endpoint=='review' }}">Review</a>
       {% if user['role']=='admin' %}
@@ -221,6 +228,28 @@
     }
     setTimeout(function(){ c.remove(); }, 2100);
   };
+</script>
+<script>
+document.addEventListener('click', function (e) {
+  var b = e.target.closest('.pw-btn');
+  if (b) {
+    var i = b.parentElement.querySelector('input');
+    if (i) {
+      var showing = i.type === 'text';
+      i.type = showing ? 'password' : 'text';
+      b.textContent = showing ? 'Show' : 'Hide';
+    }
+    return;
+  }
+  var c = e.target.closest('[data-copy]');
+  if (c && navigator.clipboard) {
+    navigator.clipboard.writeText(c.getAttribute('data-copy')).then(function () {
+      var t = c.textContent;
+      c.textContent = 'Copied!';
+      setTimeout(function () { c.textContent = t; }, 1500);
+    });
+  }
+});
 </script>
 {% block scripts %}{% endblock %}
 </body>

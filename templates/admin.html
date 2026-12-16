@@ -24,7 +24,7 @@ document.querySelectorAll('.copy-btn').forEach(function(btn){
     <div class="stat"><div style="font-size:25px;font-weight:600;font-family:Georgia,serif">{{ plan_stats|length }}</div><div class="l">Plans</div></div>
     <div class="stat"><div style="font-size:25px;font-weight:600;font-family:Georgia,serif">{{ members|length }}</div><div class="l">Dream Team</div></div>
     <div class="stat"><div style="font-size:25px;font-weight:600;font-family:Georgia,serif">{{ plan_stats|sum(attribute='n_items') }}</div><div class="l">Total items</div></div>
-    <div class="stat"><div style="font-size:25px;font-weight:600;font-family:Georgia,serif">{{ plan_stats|selectattr('plan.status','equalto','active')|list|length }}</div><div class="l">Live season{{ '' if (plan_stats|selectattr('plan.status','equalto','active')|list|length)==1 else 's' }}</div></div>
+    <div class="stat"><div style="font-size:25px;font-weight:600;font-family:Georgia,serif">{{ plan_stats|selectattr('plan.status','equalto','active')|list|length }}</div><div class="l">Live plan{{ '' if (plan_stats|selectattr('plan.status','equalto','active')|list|length)==1 else 's' }}</div></div>
   </div>
 
   <div style="display:flex;justify-content:space-between;align-items:center;margin:36px 0 14px">
@@ -40,13 +40,13 @@ document.querySelectorAll('.copy-btn').forEach(function(btn){
     <form method="post" action="{{ url_for('create_plan') }}">
       <div class="row two">
         <div class="field"><label class="f">Title</label><input name="title" required placeholder="Foundations of Leadership"></div>
-        <div class="field"><label class="f">Season label</label><input name="season_label" placeholder="Season 2"></div>
+        <div class="field"><label class="f">Plan label</label><input name="season_label" placeholder="Growth Plan 2"></div>
       </div>
-      <div class="field"><label class="f">Subtitle</label><input name="subtitle" placeholder="Season Two · The Dream Team"></div>
-      <div class="field"><label class="f">Description</label><textarea name="description" rows="2" placeholder="What is this season about?"></textarea></div>
+      <div class="field"><label class="f">Subtitle</label><input name="subtitle" placeholder="Growth Plan Two · The Dream Team"></div>
+      <div class="field"><label class="f">Description</label><textarea name="description" rows="2" placeholder="What is this plan about?"></textarea></div>
       <div class="row two">
         <div class="field"><label class="f">Start date</label><input type="date" name="start_date"></div>
-        <div class="field"><label class="f">End date (closes the season)</label><input type="date" name="end_date"></div>
+        <div class="field"><label class="f">End date (ends the plan)</label><input type="date" name="end_date"></div>
       </div>
       <div class="field">
         <label class="f">Assign to</label>
@@ -161,6 +161,9 @@ document.querySelectorAll('.copy-btn').forEach(function(btn){
           <div class="dim" style="font-size:13px;align-self:center">No plan assigned</div>
         {% endif %}
         <a class="btn ghost sm" href="{{ url_for('admin_member', user_id=m['id']) }}">Insights →</a>
+        <form method="post" action="{{ url_for('remove_member', user_id=m['id']) }}" onsubmit="return confirm('Remove {{ m['name'] }} from the team? They can no longer sign in — their history stays until you erase it permanently.')">
+          <button class="btn ghost sm" style="border-color:rgba(212,103,74,.45);color:#f0a48c">Remove</button>
+        </form>
       </div>
     </div>
   {% else %}

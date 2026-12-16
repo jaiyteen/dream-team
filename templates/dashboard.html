@@ -21,7 +21,7 @@
       </h1>
       <div class="dim" style="font-size:12.5px;margin-top:5px">
         {{ today_str }}
-        {% if days_left is not none and days_left > 0 %} · {{ days_left }} days left in the season{% endif %}
+        {% if days_left is not none and days_left > 0 %} · {{ days_left }} days left in this plan{% endif %}
       </div>
     </div>
     <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
@@ -30,7 +30,7 @@
       {% else %}
         <span class="pill-todo">{{ d.done }}/{{ d.total }} tasks{% if not d.has_review %} · review pending{% endif %}</span>
       {% endif %}
-      <a class="btn ghost sm" href="{{ url_for('full_plan') }}">Full season →</a>
+      <a class="btn ghost sm" href="{{ url_for('full_plan') }}">Full plan →</a>
     </div>
   </div>
 
@@ -51,7 +51,7 @@
   </div>
 
   {% if today.before_start %}
-    <div class="flash warn" style="margin-top:18px">This season hasn't started yet — here's Day 1 so you can get ahead.</div>
+    <div class="flash warn" style="margin-top:18px">This plan hasn't started yet — here's Day 1 so you can get ahead.</div>
   {% endif %}
 
   <!-- ══ CATCH-UP ══ -->
@@ -71,7 +71,7 @@
       {% if today.backlog_count > today.backlog|length %}
         <div class="dim" style="font-size:12px;padding:4px 12px 0">
           + {{ today.backlog_count - today.backlog|length }} earlier day{{ '' if today.backlog_count - today.backlog|length == 1 else 's' }} still open —
-          <a href="{{ url_for('full_plan') }}" style="color:var(--gold)">see full season</a>
+          <a href="{{ url_for('full_plan') }}" style="color:var(--gold)">see full plan</a>
         </div>
       {% endif %}
     </div>

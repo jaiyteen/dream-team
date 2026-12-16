@@ -34,7 +34,7 @@
                 ·
                 {% if days_left > 0 %}<b style="color:var(--gold-lite)">{{ days_left }} days left</b>
                 {% elif days_left == 0 %}<b style="color:var(--gold-lite)">Closes today</b>
-                {% else %}<b class="dim">Season closed</b>{% endif %}
+                {% else %}<b class="dim">Plan ended</b>{% endif %}
               {% endif %}
             </span>
           {% endif %}
@@ -95,7 +95,7 @@
   <div style="display:flex;justify-content:space-between;align-items:end;margin-top:42px;gap:16px;flex-wrap:wrap">
     <div>
       <div class="eyebrow">The work</div>
-      <h2 class="serif" style="font-size:25px;margin-top:11px">Your season, week by week</h2>
+      <h2 class="serif" style="font-size:25px;margin-top:11px">Your plan, week by week</h2>
     </div>
     <div class="dim" style="font-size:12.5px">Tick as you go — it saves instantly</div>
   </div>
@@ -130,7 +130,7 @@
   <!-- ══ CLOSE ══ -->
   <div class="close-card">
     <div>
-      <h3 class="serif" style="font-size:20px">Finished the season?</h3>
+      <h3 class="serif" style="font-size:20px">Finished the plan?</h3>
       <p class="sub" style="font-size:13.5px;margin-top:5px">Close it out with a review — what grew, what didn't, what changes.</p>
     </div>
     <a class="btn gold" href="{{ url_for('review') }}">Write your review →</a>

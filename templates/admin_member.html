@@ -12,15 +12,28 @@
         <div class="eyebrow">Member insight</div>
         <h1 class="serif page-h" style="font-size:clamp(26px,3.6vw,36px)">{{ m.user['name'] }}</h1>
         <div class="dim" style="font-size:12.5px;margin-top:3px">
-          {{ m.user['email'] }} · joined day {{ m.joined_day }} of the season
+          {{ m.user['email'] }} · joined on day {{ m.joined_day }} of this plan
         </div>
       </div>
     </div>
-    <div style="display:flex;gap:10px;align-items:center">
+    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
       {% if m.streak %}<span class="pill active">{{ m.streak }} day streak</span>{% endif %}
       <span class="pill">{{ m.overall.pct }}% of plan</span>
+      <form method="post" action="{{ url_for('reset_password_request', user_id=m.user['id']) }}">
+        <button class="btn ghost sm">Reset password</button>
+      </form>
+      <form method="post" action="{{ url_for('erase_member', user_id=m.user['id']) }}" onsubmit="return confirm('Permanently erase {{ m.user['name'] }} and ALL their data? This cannot be undone.')">
+        <button class="btn ghost sm" style="border-color:rgba(212,103,74,.45);color:#f0a48c">Erase</button>
+      </form>
     </div>
   </div>
+  {% if request.args.get('reset') %}
+  <div class="flash ok" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+    <span>One-time reset link (valid 24 hours) — send it to {{ m.user['name'] }}:</span>
+    <code style="font-size:11.5px;word-break:break-all">{{ request.host_url.rstrip('/') }}/reset/{{ request.args.get('reset') }}</code>
+    <button type="button" class="btn ghost sm" data-copy="{{ request.host_url.rstrip('/') }}/reset/{{ request.args.get('reset') }}">Copy link</button>
+  </div>
+  {% endif %}
 
   <!-- momentum -->
   {% set cm = m.comparison.month %}

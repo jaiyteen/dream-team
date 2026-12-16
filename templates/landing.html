@@ -15,7 +15,7 @@
       <p class="hero-p">
         A personal Growth Plan for the leaders closest to the work.
         Books to read. Messages to sit with. Assignments to actually do.
-        A season that opens, and a season that closes.
+        A plan you start together — and finish together.
       </p>
 
       <div class="chips">
@@ -25,6 +25,7 @@
         <span class="chip">✍️ Review</span>
       </div>
 
+      {% if demo %}
       <div class="demo">
         <div class="demo-h">Jump straight in · no login needed</div>
         <div style="display:flex;gap:9px;flex-wrap:wrap">
@@ -35,6 +36,7 @@
           or log in manually &mdash; <code>admin@dreamteam.app</code> / <code>dreamteam</code>
         </div>
       </div>
+      {% endif %}
     </div>
 
     <!-- auth card -->
@@ -45,9 +47,12 @@
           <p class="sub" style="font-size:13.5px;margin:0 0 22px">Pick up where you left off.</p>
           <form method="post" action="{{ url_for('login') }}">
             <div class="field"><label class="f">Email</label><input type="email" name="email" required placeholder="you@team.com" autocomplete="email"></div>
-            <div class="field"><label class="f">Password</label><input type="password" name="password" required placeholder="••••••••" autocomplete="current-password"></div>
+            <div class="field"><label class="f">Password</label><div class="pw"><input type="password" name="password" required placeholder="••••••••" autocomplete="current-password"><button type="button" class="pw-btn">Show</button></div></div>
             <button class="btn gold" style="width:100%">Log in</button>
           </form>
+          <p style="text-align:center;margin:11px 0 0;font-size:12.5px">
+            <a href="{{ url_for('forgot') }}" style="color:var(--muted)">Forgot password?</a>
+          </p>
           <p class="auth-alt" style="color:#7f92ad">
             Inner Circle members only. Access is by invitation —
             <span style="color:var(--text-soft)">check your invite link.</span>
@@ -60,7 +65,7 @@
           <form method="post" action="{{ url_for('register') }}">
             <div class="field"><label class="f">Full name</label><input name="name" required placeholder="Grace Adeyemi" autocomplete="name"></div>
             <div class="field"><label class="f">Email</label><input type="email" name="email" required placeholder="you@team.com" autocomplete="email"></div>
-            <div class="field"><label class="f">Password</label><input type="password" name="password" required minlength="6" placeholder="At least 6 characters" autocomplete="new-password"></div>
+            <div class="field"><label class="f">Password</label><div class="pw"><input type="password" name="password" required minlength="6" placeholder="At least 6 characters" autocomplete="new-password"><button type="button" class="pw-btn">Show</button></div></div>
             <button class="btn gold" style="width:100%">Create account</button>
           </form>
           <p class="auth-alt">Already have one? <a href="#" onclick="switchPane('login');return false">Log in</a></p>
@@ -73,13 +78,13 @@
 
 <!-- ── HOW IT WORKS ─────────────────────────── -->
 <section class="wrap" style="padding:70px 26px 20px">
-  <div class="eyebrow">How the season runs</div>
+  <div class="eyebrow">How the plan runs</div>
   <h2 class="serif" style="font-size:30px;margin:14px 0 34px;max-width:20ch">A plan with a shape, not a feed.</h2>
   <div class="steps">
     <div class="step">
       <div class="step-n">01</div>
       <h3>You set the plan</h3>
-      <p>Books, audio and assignments — each with an instruction, grouped into weeks, under a season with a closing date.</p>
+      <p>Books, audio and assignments — each with an instruction, grouped into weeks, under a plan with an end date.</p>
     </div>
     <div class="step">
       <div class="step-n">02</div>
@@ -94,7 +99,7 @@
     <div class="step">
       <div class="step-n">04</div>
       <h3>They close it well</h3>
-      <p>At season's end, a written review: what grew, what didn't, what changes next time.</p>
+      <p>When the plan ends, a written review: what grew, what didn't, what changes next time.</p>
     </div>
   </div>
 </section>

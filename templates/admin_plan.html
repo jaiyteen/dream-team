@@ -18,7 +18,10 @@
       <span class="pill {{ plan['status'] }}">{{ plan['status'] }}</span>
       <form method="post" action="{{ url_for('plan_status', plan_id=plan['id']) }}">
         <input type="hidden" name="status" value="{{ 'archived' if plan['status']=='active' else 'active' }}">
-        <button class="btn sm ghost">{{ 'Close season' if plan['status']=='active' else 'Reopen' }}</button>
+        <button class="btn sm ghost">{{ 'End plan' if plan['status']=='active' else 'Reopen' }}</button>
+      </form>
+      <form method="post" action="{{ url_for('delete_plan', plan_id=plan['id']) }}" onsubmit="return confirm('Delete this plan permanently? All its days, items and every tick on it will be gone. This cannot be undone.')">
+        <button class="btn sm ghost" style="border-color:rgba(212,103,74,.45);color:#f0a48c">Delete plan</button>
       </form>
     </div>
   </div>
