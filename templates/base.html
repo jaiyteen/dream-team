@@ -96,6 +96,28 @@
     border-radius:8px;font-size:10px;font-weight:800;letter-spacing:.09em;
     text-transform:uppercase;padding:5px 9px;cursor:pointer;transition:.15s}
   .pw-btn:hover{color:var(--text);border-color:var(--muted)}
+  .modal-ov{position:fixed;inset:0;background:rgba(4,6,10,.74);backdrop-filter:blur(6px);
+    display:none;align-items:center;justify-content:center;z-index:200;padding:22px}
+  .modal-ov.on{display:flex}
+  .modal{background:linear-gradient(170deg,#1a2438,#121a2a);border:1px solid var(--line);
+    border-radius:18px;max-width:430px;width:100%;padding:26px 26px 22px;
+    box-shadow:0 40px 90px -30px rgba(0,0,0,.95),0 0 0 1px rgba(255,255,255,.05);
+    animation:modalIn .16s ease}
+  @keyframes modalIn{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:none}}
+  .modal h4{font-size:20px;font-weight:400;margin:0 0 9px}
+  .modal p{font-size:13.5px;color:var(--text-soft);line-height:1.62;margin:0 0 20px}
+  .modal-acts{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
+  .modal-ov{position:fixed;inset:0;background:rgba(4,6,10,.74);backdrop-filter:blur(6px);
+    display:none;align-items:center;justify-content:center;z-index:200;padding:22px}
+  .modal-ov.on{display:flex}
+  .modal{background:linear-gradient(170deg,#1a2438,#121a2a);border:1px solid var(--line);
+    border-radius:18px;max-width:430px;width:100%;padding:26px 26px 22px;
+    box-shadow:0 40px 90px -30px rgba(0,0,0,.95),0 0 0 1px rgba(255,255,255,.05);
+    animation:modalIn .16s ease}
+  @keyframes modalIn{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:none}}
+  .modal h4{font-size:20px;font-weight:400;margin:0 0 9px}
+  .modal p{font-size:13.5px;color:var(--text-soft);line-height:1.62;margin:0 0 20px}
+  .modal-acts{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
 
   input,textarea,select{width:100%;font:inherit;font-size:14px;padding:12px 14px;
     border:1px solid var(--line);border-radius:11px;background:rgba(255,255,255,.035);
@@ -184,17 +206,17 @@
 {% if user %}
 <header class="top">
   <div class="wrap top-in">
-    <a class="brand" href="{{ url_for('dashboard') }}"><span class="mark"><img src="{{ url_for('static', filename='mark.svg') }}" alt="" width="26" height="26"></span><span>Dream Team<span class="brand-dot">·</span><span class="brand-sub">Growth Plan</span></span></a>
+    <a class="brand" href="{{ url_for('dashboard') }}"><span class="mark"><img src="{{ url_for('static', filename='mark.svg') }}" alt="" width="26" height="26"></span><span>Dream Team<span class="brand-dot">·</span><span class="brand-sub">{{ c('brand.sub') }}</span></span></a>
     <nav class="nav">
-      <a href="{{ url_for('dashboard') }}" class="{{ 'on' if request.endpoint=='dashboard' }}">Today</a>
-      <a href="{{ url_for('full_plan') }}" class="{{ 'on' if request.endpoint=='full_plan' }}">Full Plan</a>
-      <a href="{{ url_for('team') }}" class="{{ 'on' if request.endpoint=='team' }}">The Board</a>
-      <a href="{{ url_for('review') }}" class="{{ 'on' if request.endpoint=='review' }}">Review</a>
+      <a href="{{ url_for('dashboard') }}" class="{{ 'on' if request.endpoint=='dashboard' }}">{{ c('nav.today') }}</a>
+      <a href="{{ url_for('full_plan') }}" class="{{ 'on' if request.endpoint=='full_plan' }}">{{ c('nav.plan') }}</a>
+      <a href="{{ url_for('team') }}" class="{{ 'on' if request.endpoint=='team' }}">{{ c('nav.board') }}</a>
+      <a href="{{ url_for('review') }}" class="{{ 'on' if request.endpoint=='review' }}">{{ c('nav.review') }}</a>
       {% if user['role']=='admin' %}
-      <a href="{{ url_for('admin_home') }}" class="{{ 'on' if request.endpoint and request.endpoint.startswith('admin') }}">Admin</a>
+      <a href="{{ url_for('admin_home') }}" class="{{ 'on' if request.endpoint and request.endpoint.startswith('admin') }}">{{ c('nav.admin') }}</a>
       {% endif %}
       <span class="who">{{ user['name'].split()[0] }}</span>
-      <a href="{{ url_for('logout') }}" class="btn ghost sm">Log out</a>
+      <a href="{{ url_for('logout') }}" class="btn ghost sm">{{ c('nav.logout') }}</a>
     </nav>
   </div>
 </header>
@@ -207,7 +229,7 @@
   {% block body %}{% endblock %}
 </main>
 
-{% if user %}<footer class="f wrap">Dream Team · Growth Plan · v1 — build, use, test, retweak, repeat.</footer>{% endif %}
+{% if user %}<footer class="f wrap">{{ c('footer.text') }}</footer>{% endif %}
 
 <script>
   window.celebrate = function(){
@@ -250,6 +272,63 @@ document.addEventListener('click', function (e) {
     });
   }
 });
+</script>
+<script>
+(function () {
+  var ov = document.createElement('div');
+  ov.className = 'modal-ov';
+  ov.innerHTML = '<div class="modal">' +
+    '<h4 class="serif"></h4><p></p>' +
+    '<div class="modal-acts">' +
+    '<button type="button" class="btn ghost" data-x="cancel">Cancel</button>' +
+    '<button type="button" class="btn gold" data-x="ok">Confirm</button>' +
+    '</div></div>';
+  document.body.appendChild(ov);
+  var pending = null;
+  var h4 = ov.querySelector('h4'), p = ov.querySelector('p'), ok = ov.querySelector('[data-x=ok]');
+  function close() { ov.classList.remove('on'); pending = null; }
+  function ask(title, msg, okLabel, fn) {
+    h4.textContent = title;
+    p.textContent = msg;
+    ok.textContent = okLabel || 'Confirm';
+    pending = fn;
+    ov.classList.add('on');
+  }
+  window.askConfirm = ask;
+  ov.addEventListener('click', function (e) {
+    var x = e.target.getAttribute ? e.target.getAttribute('data-x') : null;
+    if (x === 'cancel' || e.target === ov) { close(); }
+    else if (x === 'ok') { var fn = pending; close(); if (fn) fn(); }
+  });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); });
+  document.addEventListener('submit', function (e) {
+    var f = e.target;
+    if (!f.hasAttribute || !f.hasAttribute('data-confirm')) return;
+    e.preventDefault();
+    ask(f.getAttribute('data-title') || 'Are you sure?',
+        f.getAttribute('data-confirm'),
+        f.getAttribute('data-ok') || 'Confirm',
+        function () { HTMLFormElement.prototype.submit.call(f); });
+  }, true);
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest ? e.target.closest('a[data-confirm]') : null;
+    if (!a) return;
+    e.preventDefault();
+    ask(a.getAttribute('data-title') || 'Are you sure?',
+        a.getAttribute('data-confirm'),
+        a.getAttribute('data-ok') || 'Confirm',
+        function () { window.location.href = a.getAttribute('href'); });
+  });
+  window.toast = function (msg, kind) {
+    var t = document.createElement('div');
+    t.className = 'flash ' + (kind || 'error');
+    t.style.cssText = 'position:fixed;top:82px;left:50%;transform:translateX(-50%);' +
+      'z-index:180;max-width:min(92vw,460px);margin:0;box-shadow:0 18px 40px -18px rgba(0,0,0,.9)';
+    t.textContent = msg;
+    document.body.appendChild(t);
+    setTimeout(function () { t.remove(); }, 3200);
+  };
+})();
 </script>
 {% block scripts %}{% endblock %}
 </body>

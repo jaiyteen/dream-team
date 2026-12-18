@@ -11,6 +11,7 @@ Data-isolation model:
 """
 
 import os
+import re
 import secrets
 from datetime import date, datetime, timedelta
 from functools import wraps
@@ -348,6 +349,13 @@ def migrate(db):
     if "active" not in ucols:
         db.execute("ALTER TABLE users ADD COLUMN IF NOT EXISTS active INTEGER DEFAULT 1")
         db.commit()
+
+    db.execute("""CREATE TABLE IF NOT EXISTS copy (
+        key        TEXT PRIMARY KEY,
+        value      TEXT NOT NULL,
+        updated_at TEXT DEFAULT CURRENT_TIMESTAMP
+    )""")
+    db.commit()
 
 
 def init_db(seed=True):
@@ -882,6 +890,295 @@ def admin_analytics(plan_id):
     out.sort(key=lambda x: -x["windows"]["month"]["tasks"])
     return out
 
+# ------------------------------------------------------------------ wording
+# Site wording editor: every key below is editable at Admin -> Site wording.
+# Format: (key, label, default, widget, allow_html)
+COPY_SECTIONS = [
+    ("Navigation & footer", [
+        ("nav.today", "Nav link — Today", "Today", "input", False),
+        ("nav.plan", "Nav link — Full Plan", "Full Plan", "input", False),
+        ("nav.board", "Nav link — The Board", "The Board", "input", False),
+        ("nav.review", "Nav link — Review", "Review", "input", False),
+        ("nav.admin", "Nav link — Admin", "Admin", "input", False),
+        ("nav.logout", "Nav — Log out", "Log out", "input", False),
+        ("brand.sub", "Header brand subtitle", "Growth Plan", "input", False),
+        ("footer.text", "Footer line",
+         "Dream Team · Growth Plan · v1 — build, use, test, retweak, repeat.",
+         "input", False),
+    ]),
+    ("Landing — hero", [
+        ("landing.eyebrow", "Hero eyebrow", "The Dream Team · Core Leaders", "input", False),
+        ("landing.title1", "Hero title, line 1", "Formation,", "input", False),
+        ("landing.title2", "Hero title, line 2 (italic)", "not information.", "input", False),
+        ("landing.pair", "Hero small line (after the emojis)", "the Dream Team", "input", False),
+        ("landing.hero_p", "Hero paragraph",
+         "A personal Growth Plan for the leaders closest to the work. "
+         "Books to read. Messages to sit with. Assignments to actually do. "
+         "A plan you start together — and finish together.", "area", False),
+        ("landing.chip1", "Chip 1", "📖 Reading", "input", False),
+        ("landing.chip2", "Chip 2", "🎧 Audio", "input", False),
+        ("landing.chip3", "Chip 3", "✅ Assignments", "input", False),
+        ("landing.chip4", "Chip 4", "✍️ Review", "input", False),
+        ("landing.demo_h", "Demo box heading (only shows in demo mode)",
+         "Jump straight in · no login needed", "input", False),
+        ("landing.demo_owner", "Demo button — owner", "Enter as Owner →", "input", False),
+        ("landing.demo_member", "Demo button — member", "Enter as Member →", "input", False),
+        ("landing.demo_pw", "Demo box manual-login hint (HTML allowed)",
+         'or log in manually — <code>admin@dreamteam.app</code> / <code>dreamteam</code>',
+         "area", True),
+    ]),
+    ("Landing — sign in", [
+        ("landing.login_h", "Sign-in heading", "Welcome back", "input", False),
+        ("landing.login_sub", "Sign-in sub-line", "Pick up where you left off.", "input", False),
+        ("landing.login_btn", "Sign-in button", "Log in", "input", False),
+        ("landing.forgot", "Forgot-password link", "Forgot password?", "input", False),
+        ("landing.login_note", "Sign-in note (HTML allowed)",
+         'Inner Circle members only. Access is by invitation — '
+         '<span style="color:var(--text-soft)">check your invite link.</span>',
+         "area", True),
+        ("landing.reg_h", "Register heading", "Create your account", "input", False),
+        ("landing.reg_sub", "Register sub-line",
+         "You'll land on the active Growth Plan immediately.", "input", False),
+        ("landing.reg_btn", "Register button", "Create account", "input", False),
+        ("landing.reg_alt", "Register — text before the Log in link",
+         "Already have one?", "input", False),
+        ("landing.auth_note", "Line under the sign-in card",
+         "Dream Team only · accounts are individual and private", "input", False),
+    ]),
+    ("Landing — how it runs", [
+        ("landing.how_eyebrow", "Section eyebrow", "How the plan runs", "input", False),
+        ("landing.how_h", "Section heading", "A plan with a shape, not a feed.", "input", False),
+        ("landing.step1_h", "Step 1 heading", "You set the plan", "input", False),
+        ("landing.step1_p", "Step 1 text",
+         "Books, audio and assignments — each with an instruction, grouped into weeks, "
+         "under a plan with an end date.", "area", False),
+        ("landing.step2_h", "Step 2 heading", "They walk it out", "input", False),
+        ("landing.step2_p", "Step 2 text",
+         "Each leader gets their own account and their own progress. Nothing is shared, "
+         "nothing is compared behind closed doors.", "area", False),
+        ("landing.step3_h", "Step 3 heading", "You watch it move", "input", False),
+        ("landing.step3_p", "Step 3 text",
+         "See exactly where each person is — reading done, audio heard, assignments "
+         "completed — without touching their record.", "area", False),
+        ("landing.step4_h", "Step 4 heading", "They close it well", "input", False),
+        ("landing.step4_p", "Step 4 text",
+         "When the plan ends, a written review: what grew, what didn't, what changes "
+         "next time.", "area", False),
+    ]),
+    ("Join (invite) page", [
+        ("join.invalid_h", "Invalid invite heading", "This invite isn't live", "input", False),
+        ("join.invalid_p", "Invalid invite text",
+         "It may have already been used, been revoked, or expired. "
+         "Ask the plan owner for a fresh link.", "area", False),
+        ("join.invalid_btn", "Invalid invite button", "Back to the entrance", "input", False),
+        ("join.eyebrow", "Invite eyebrow", "You're invited", "input", False),
+        ("join.h", "Invite heading", "Welcome in.", "input", False),
+        ("join.placed_before", "Plan line — before the plan name", "You'll be placed on", "input", False),
+        ("join.placed_after", "Plan line — after the plan name", "straight away.", "input", False),
+        ("join.once", "One-time-link note", "This link is yours alone and works once.", "input", False),
+        ("join.name_label", "Name field label", "Your name", "input", False),
+        ("join.email_label", "Email field label", "Email", "input", False),
+        ("join.pw_label", "Password field label", "Choose a password", "input", False),
+        ("join.email_hint", "Under the email field",
+         "Set by your invite — this is the address it was issued for.", "input", False),
+        ("join.btn", "Create-account button", "Create my account", "input", False),
+        ("join.claimed", "Bottom line — before the Log in link",
+         "Already claimed your invite?", "input", False),
+    ]),
+    ("Forgot password", [
+        ("forgot.h", "Heading", "Forgot your password?", "input", False),
+        ("forgot.p", "Explanation",
+         "This is a private team — there's no self-serve reset by email yet. "
+         "Your plan owner can generate a one-time reset link for you from the Admin area. "
+         "Message them and they'll send you a link that works for 24 hours.", "area", False),
+        ("forgot.btn", "Back button", "Back to sign in", "input", False),
+    ]),
+    ("Reset password", [
+        ("reset.h", "Heading", "Set a new password", "input", False),
+        ("reset.p", "Sub-line", "This link works once. Pick a password of at least 6 characters.", "input", False),
+        ("reset.pw_label", "New password label", "New password", "input", False),
+        ("reset.pw2_label", "Confirm label", "Confirm new password", "input", False),
+        ("reset.btn", "Submit button", "Update password", "input", False),
+        ("reset.invalid_h", "Expired-link heading", "Link no longer works", "input", False),
+        ("reset.invalid_p", "Expired-link text",
+         "This reset link has expired or has already been used. "
+         "Ask your plan owner for a fresh one from Admin → your insights page.", "area", False),
+        ("reset.invalid_btn", "Expired-link button", "Back to sign in", "input", False),
+    ]),
+    ("Today (dashboard)", [
+        ("dash.empty_h", "No-plan heading", "No plan assigned yet", "input", False),
+        ("dash.empty_p", "No-plan text",
+         "Your Growth Plan hasn't been set up. It'll appear here the moment it is.", "input", False),
+        ("dash.done_h", "Heading when the day is complete", "Today is done. 🍁", "input", False),
+        ("dash.today_h", "Heading while the day is open", "Today", "input", False),
+        ("dash.days_left", "“… days left in this plan” (the words only)",
+         "days left in this plan", "input", False),
+        ("dash.pill_complete", "Day-complete pill word", "complete", "input", False),
+        ("dash.pill_tasks", "Task-count pill word", "tasks", "input", False),
+        ("dash.review_pending", "Review-pending pill", "· review pending", "input", False),
+        ("dash.full_btn", "Full plan button", "Full plan →", "input", False),
+        ("dash.before_start", "Before-start warning",
+         "This plan hasn't started yet — here's Day 1 so you can get ahead.", "input", False),
+        ("dash.backlog_h", "Catch-up box heading", "Still open from earlier", "input", False),
+        ("dash.backlog_finish", "Catch-up row action", "Finish →", "input", False),
+        ("dash.see_full", "Catch-up “see full plan” link", "see full plan", "input", False),
+        ("dash.open_resource", "Resource link", "Open resource →", "input", False),
+        ("dash.rest", "Empty-day message ({day} = the day number)",
+         "Nothing scheduled for Day {day}. Rest is part of the plan.", "area", False),
+        ("dash.review_h", "Daily review heading", "Daily review", "input", False),
+        ("dash.review_sub_done", "Daily review sub-line (already written)",
+         "You wrote this today. Edit it if you've changed your mind.", "input", False),
+        ("dash.review_sub_new", "Daily review sub-line (not yet written)",
+         "What did today's reading and audio actually do to you?", "input", False),
+        ("dash.label_wins", "Review field label — wins", "What stood out / what moved?", "input", False),
+        ("dash.label_friction", "Review field label — friction",
+         "What's resisting / what got in the way?", "input", False),
+        ("dash.ph_wins", "Review placeholder — wins", "One sentence is enough.", "input", False),
+        ("dash.ph_friction", "Review placeholder — friction", "Be honest, not tidy.", "input", False),
+        ("dash.rate", "Rating label", "Rate the day", "input", False),
+        ("dash.btn_update", "Review button (already written)", "Update review", "input", False),
+        ("dash.btn_submit", "Review button (new)", "Submit review", "input", False),
+        ("dash.submitted", "Submitted badge", "✓ Submitted", "input", False),
+        ("dash.pulse_eyebrow", "Team pulse eyebrow", "Team pulse", "input", False),
+        ("dash.pulse_h", "Team pulse heading ({done} and {total} are filled in)",
+         "{done} of {total} logged today", "input", False),
+        ("dash.board_btn", "See-the-board button", "See the board →", "input", False),
+    ]),
+    ("Plan page", [
+        ("plan.empty_h", "No-plan heading", "No plan assigned yet", "input", False),
+        ("plan.empty_p", "No-plan text",
+         "Your Growth Plan hasn't been set up. Once it's ready it will appear here — "
+         "books, audio and assignments, all in one place.", "area", False),
+        ("plan.eyebrow_fallback", "Eyebrow when the plan has no label", "Growth Plan", "input", False),
+        ("plan.opened", "Meta word before the start date", "Opened", "input", False),
+        ("plan.closes", "Meta word before the end date", "Closes", "input", False),
+        ("plan.days_left", "Meta — “days left”", "days left", "input", False),
+        ("plan.closes_today", "Meta — closes today", "Closes today", "input", False),
+        ("plan.ended", "Meta — plan ended", "Plan ended", "input", False),
+        ("plan.complete", "Progress ring label", "complete", "input", False),
+        ("plan.done_of", "“done of” — the word “of”", "of", "input", False),
+        ("plan.done_suffix", "“done of total …” — the word “done”", "done", "input", False),
+        ("plan.work_eyebrow", "Work section eyebrow", "The work", "input", False),
+        ("plan.week_h", "Work section heading", "Your plan, week by week", "input", False),
+        ("plan.tick_hint", "Tick hint next to the heading",
+         "Tick as you go — it saves instantly", "input", False),
+        ("plan.week", "Week label before the number", "Week", "input", False),
+        ("plan.open_resource", "Resource link", "Open resource →", "input", False),
+        ("plan.close_h", "Close-card heading", "Finished the plan?", "input", False),
+        ("plan.close_p", "Close-card text",
+         "Close it out with a review — what grew, what didn't, what changes.", "input", False),
+        ("plan.close_btn", "Close-card button", "Write your review →", "input", False),
+    ]),
+    ("Board", [
+        ("board.empty_h", "No-plan heading", "No plan yet", "input", False),
+        ("board.empty_p", "No-plan text",
+         "Once you're on a Growth Plan, the board fills up.", "input", False),
+        ("board.eyebrow", "Page eyebrow", "Accountability", "input", False),
+        ("board.h", "Page heading", "The Board", "input", False),
+        ("board.sub", "Page sub-line",
+         "Who's moving and who's quiet. Visibility is the point — nobody grows alone "
+         "in the dark.", "area", False),
+        ("board.today_eyebrow", "Today-card eyebrow (before the date)", "Today", "input", False),
+        ("board.logged_line", "Under the big number", "have logged their plan today", "input", False),
+        ("board.log_btn", "Log-today button", "Log today's plan →", "input", False),
+        ("board.logged_badge", "Already-logged badge", "✓ You're logged today", "input", False),
+        ("board.col_logged", "Column — logged today", "Logged today", "input", False),
+        ("board.col_notyet", "Column — not yet", "Not yet", "input", False),
+        ("board.nobody_first", "Empty state — logged column", "Nobody yet — be first.", "input", False),
+        ("board.everyone", "Empty state — not-yet column", "Everyone showed up. 🍁", "input", False),
+        ("board.standings", "Standings heading", "Standings", "input", False),
+        ("board.rank_note", "Standings note", "Ranked by completion, then consistency", "input", False),
+        ("board.th_rank", "Table header — rank", "#", "input", False),
+        ("board.th_member", "Table header — member", "Member", "input", False),
+        ("board.th_reading", "Table header — reading", "Reading", "input", False),
+        ("board.th_audio", "Table header — audio", "Audio", "input", False),
+        ("board.th_activity", "Table header — activity", "Activity", "input", False),
+        ("board.th_streak", "Table header — streak", "Streak", "input", False),
+        ("board.th_progress", "Table header — progress", "Progress", "input", False),
+        ("board.you_tag", "“you” tag next to your name", "you", "input", False),
+        ("board.sub_logged", "Row sub-line — logged today", "logged today", "input", False),
+        ("board.sub_last", "Row sub-line — last seen (before the date)", "last seen", "input", False),
+        ("board.sub_none", "Row sub-line — no activity", "no activity yet", "input", False),
+        ("board.empty_rows", "Empty board message", "Nobody on the board yet.", "input", False),
+        ("board.day", "Streak unit (plural adds an s)", "day", "input", False),
+        ("board.rank_h", "Help card — ranking heading", "How ranking works", "input", False),
+        ("board.rank_p", "Help card — ranking text (HTML allowed)",
+         'Ordered by <b style="color:var(--text-soft)">% of plan complete</b> first, '
+         'then by <b style="color:var(--text-soft)">active days</b> so consistency breaks '
+         'ties. A <b style="color:var(--text-soft)">streak</b> counts consecutive days you '
+         'logged or ticked something. Unticking an item lowers your % — the board follows '
+         'reality.', "area", True),
+        ("board.vis_h", "Help card — visibility heading", "Your visibility", "input", False),
+        ("board.vis_on", "Visibility text — visible",
+         "You appear on the board and others can see your progress.", "area", False),
+        ("board.vis_off", "Visibility text — hidden",
+         "You're hidden — you can see others, but your progress isn't shown.", "area", False),
+        ("board.hide_btn", "Visibility button — hide", "Hide me from the board", "input", False),
+        ("board.show_btn", "Visibility button — show", "Show me on the board", "input", False),
+    ]),
+    ("Review page", [
+        ("review.eyebrow", "Page eyebrow", "Reflection", "input", False),
+        ("review.h", "Page heading", "The Review", "input", False),
+        ("review.sub", "Page sub-line",
+         "Information without reflection is noise. Once a week — or when the plan ends — "
+         "write down what actually happened.", "area", False),
+        ("review.new_h", "New-entry card heading", "New entry", "input", False),
+        ("review.new_sub", "New-entry sub-line", "Honest beats polished.", "input", False),
+        ("review.empty", "No-plan message",
+         "No plan assigned yet — reviews unlock once you're on a plan.", "input", False),
+        ("review.label_plan", "Field label — plan", "Plan", "input", False),
+        ("review.label_week", "Field label — week", "Week", "input", False),
+        ("review.label_wins", "Field label — wins", "Wins — what actually moved?", "input", False),
+        ("review.label_friction", "Field label — friction",
+         "Friction — what got in the way?", "input", False),
+        ("review.label_rate", "Field label — rating", "Rate the week", "input", False),
+        ("review.ph_wins", "Placeholder — wins",
+         "I finished the Murray book and it confronted me...", "input", False),
+        ("review.ph_friction", "Placeholder — friction",
+         "I kept postponing the audio. Mornings are crowded.", "input", False),
+        ("review.btn", "Save button", "Save review", "input", False),
+        ("review.entries", "Entries heading (before the count)", "Your entries", "input", False),
+        ("review.empty_entries", "No-entries message",
+         "Nothing yet. The first entry is always the awkward one.", "input", False),
+        ("review.tag_wins", "Entry tag — wins", "Wins", "input", False),
+        ("review.tag_friction", "Entry tag — friction", "Friction", "input", False),
+        ("review.week_pill", "Week pill (before the number)", "Week", "input", False),
+    ]),
+]
+
+COPY_DEFAULTS = {k: d for _sec, _fields in COPY_SECTIONS for k, _l, d, _w, _h in _fields}
+COPY_FIELDS = [(k, l, d, w, h) for _sec, _f in COPY_SECTIONS for k, l, d, w, h in _f]
+
+
+def _copy_overrides():
+    cache = getattr(g, "_copy_ov", None)
+    if cache is None:
+        cache = {}
+        try:
+            for r in get_db().execute("SELECT key, value FROM copy").fetchall():
+                cache[r["key"]] = r["value"]
+        except Exception:
+            pass
+        g._copy_ov = cache
+    return cache
+
+
+def c(key):
+    """Site wording: DB override if saved, else the built-in default."""
+    return _copy_overrides().get(key, COPY_DEFAULTS.get(key, ""))
+
+
+def _sanitize_copy(v):
+    v = re.sub(r"(?is)<\s*script[^>]*>.*?<\s*/\s*script\s*>", "", v)
+    v = re.sub(r"(?is)<\s*iframe[^>]*>.*?<\s*/\s*iframe\s*>", "", v)
+    v = re.sub(r'(?is)<[^>]*\son\w+\s*=\s*[^>]*>', '', v)
+    v = re.sub(r"(?is)javascript\s*:", "", v)
+    return v
+
+
+app.jinja_env.globals["c"] = c
+
+
 # -------------------------------------------------------------------- routes
 @app.route("/")
 def landing():
@@ -1252,6 +1549,9 @@ def admin_home():
     members = db.execute(
         "SELECT * FROM users WHERE role='member' AND active=1 ORDER BY name"
     ).fetchall()
+    removed = db.execute(
+        "SELECT * FROM users WHERE role='member' AND active=0 ORDER BY name"
+    ).fetchall()
 
     roster = []
     for m in members:
@@ -1282,7 +1582,7 @@ def admin_home():
 
     return render_template("admin.html", user=u, roster=roster,
                            plan_stats=plan_stats, members=members,
-                           invites=invites, kinds=KIND_META)
+                           invites=invites, kinds=KIND_META, removed=removed)
 
 
 def _invite_token():
@@ -1330,6 +1630,37 @@ def admin_insights():
     rows = admin_analytics(plan["id"])
     return render_template("admin_insights.html", user=current_user(),
                            rows=rows, plan=plan)
+
+
+@app.route("/admin/copy", methods=["GET", "POST"])
+@admin_required
+def admin_copy():
+    """Site wording editor — every member-facing word, no code needed."""
+    db = get_db()
+    if request.method == "POST":
+        for key, _label, default, _widget, is_html in COPY_FIELDS:
+            if key not in request.form:
+                continue
+            val = request.form.get(key, "")
+            if is_html:
+                val = _sanitize_copy(val)
+            if val == default:
+                db.execute("DELETE FROM copy WHERE key=%s", (key,))
+            else:
+                db.execute(
+                    """INSERT INTO copy (key, value) VALUES (%s, %s)
+                       ON CONFLICT (key) DO UPDATE SET value=EXCLUDED.value,
+                       updated_at=CURRENT_TIMESTAMP""", (key, val))
+        db.commit()
+        flash("Site wording saved.", "ok")
+        return redirect(url_for("admin_copy"))
+    ov = _copy_overrides()
+    sections = [
+        (title, [(key, label, ov.get(key, default), default, widget)
+                 for key, label, default, widget, _h in fields])
+        for title, fields in COPY_SECTIONS
+    ]
+    return render_template("admin_copy.html", sections=sections)
 
 
 @app.route("/admin/invites", methods=["POST"])
@@ -1503,7 +1834,28 @@ def remove_member(user_id):
     db.execute("UPDATE users SET active=0 WHERE id=%s", (user_id,))
     db.commit()
     flash(f"{m['name']} has been removed from the team. Their history is kept — "
-          "use Erase on their insights page to delete it permanently.", "ok")
+          "restore them anytime from the Removed list, or use Erase for permanent deletion.",
+          "ok")
+    return redirect(url_for("admin_home"))
+
+
+@app.route("/admin/members/<int:user_id>/restore", methods=["POST"])
+@admin_required
+def restore_member(user_id):
+    """Bring a removed member back — nothing was ever deleted."""
+    db = get_db()
+    m = db.execute("SELECT * FROM users WHERE id=%s AND role='member'",
+                   (user_id,)).fetchone()
+    if not m:
+        flash("Member not found.", "error")
+        return redirect(url_for("admin_home"))
+    if m.get("active", 1):
+        flash(f"{m['name']} is already active.", "warn")
+        return redirect(url_for("admin_home"))
+    db.execute("UPDATE users SET active=1 WHERE id=%s", (user_id,))
+    db.commit()
+    flash(f"{m['name']} has been restored — they can sign in again with everything "
+          "exactly as it was.", "ok")
     return redirect(url_for("admin_home"))
 
 
@@ -1532,6 +1884,8 @@ def reset_password_request(user_id):
     if not m:
         flash("Member not found.", "error")
         return redirect(url_for("admin_home"))
+    db.execute("UPDATE resets SET used_at=CURRENT_TIMESTAMP "
+               "WHERE user_id=%s AND used_at IS NULL", (m["id"],))
     token = secrets.token_urlsafe(24)
     expires = (datetime.now() + timedelta(hours=24)).isoformat(timespec="seconds")
     db.execute("INSERT INTO resets (user_id, token, expires_at) VALUES (%s, %s, %s)",

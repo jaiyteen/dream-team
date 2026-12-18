@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Site wording · Admin{% endblock %}
+{% block body %}
+<div class="wrap" style="padding-top:34px;max-width:880px">
+  <div class="eyebrow">Admin</div>
+  <h1 class="serif page-h">Site wording</h1>
+  <p class="sub" style="margin-bottom:6px">
+    Change any word members see — headings, buttons, instructions — without touching code.
+    Type your version and press <b style="color:var(--gold-lite)">Save wording</b>.
+  </p>
+  <p class="dim" style="font-size:12.5px;margin:0 0 18px">
+    To restore the built-in wording for a field, put the original text back and save.
+    Fields marked <b style="color:var(--gold-lite)">· edited</b> are overriding the default.
+  </p>
+
+  <form method="post">
+    <div style="position:sticky;top:74px;z-index:40;display:flex;justify-content:flex-end;margin:0 0 14px">
+      <button class="btn gold">Save wording</button>
+    </div>
+
+    {% for title, fields in sections %}
+    <div class="card pad" style="margin-bottom:16px">
+      <h2 class="serif" style="font-size:19px;margin-bottom:16px">{{ title }}</h2>
+      {% for key, label, value, default, widget in fields %}
+      <div class="field">
+        <label class="f">{{ label }}</label>
+        {% if widget == 'area' %}
+        <textarea name="{{ key }}" rows="3">{{ value }}</textarea>
+        {% else %}
+        <input name="{{ key }}" value="{{ value }}">
+        {% endif %}
+        <div class="dim" style="font-size:10.5px;margin-top:4px;letter-spacing:.05em">
+          {{ key }}{% if value != default %} · edited{% endif %}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% endfor %}
+
+    <div style="display:flex;justify-content:flex-end;margin:4px 0 30px">
+      <button class="btn gold">Save wording</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

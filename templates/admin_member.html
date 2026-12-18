@@ -19,10 +19,10 @@
     <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
       {% if m.streak %}<span class="pill active">{{ m.streak }} day streak</span>{% endif %}
       <span class="pill">{{ m.overall.pct }}% of plan</span>
-      <form method="post" action="{{ url_for('reset_password_request', user_id=m.user['id']) }}">
+      <form method="post" action="{{ url_for('reset_password_request', user_id=m.user['id']) }}" data-confirm="Create a one-time reset link for {{ m.user['name'] }}? Any previous unused link will stop working." data-title="Reset password?" data-ok="Create link">
         <button class="btn ghost sm">Reset password</button>
       </form>
-      <form method="post" action="{{ url_for('erase_member', user_id=m.user['id']) }}" onsubmit="return confirm('Permanently erase {{ m.user['name'] }} and ALL their data? This cannot be undone.')">
+      <form method="post" action="{{ url_for('erase_member', user_id=m.user['id']) }}" data-confirm="Permanently erase {{ m.user['name'] }} and ALL their data? This cannot be undone — if you only need them gone temporarily, use Remove instead." data-title="Erase permanently?" data-ok="Erase forever">
         <button class="btn ghost sm" style="border-color:rgba(212,103,74,.45);color:#f0a48c">Erase</button>
       </form>
     </div>

@@ -6,8 +6,8 @@
 {% if not today %}
   <div class="card empty">
     <div class="big">🌱</div>
-    <h2 class="serif" style="font-size:23px;color:var(--text)">No plan assigned yet</h2>
-    <p class="sub" style="max-width:44ch;margin:10px auto 0">Your Growth Plan hasn't been set up. It'll appear here the moment it is.</p>
+    <h2 class="serif" style="font-size:23px;color:var(--text)">{{ c('dash.empty_h') }}</h2>
+    <p class="sub" style="max-width:44ch;margin:10px auto 0">{{ c('dash.empty_p') }}</p>
   </div>
 {% else %}
   {% set d = today.today %}
@@ -17,20 +17,20 @@
     <div>
       <div class="eyebrow">{{ today.plan['season_label'] or 'Growth Plan' }} · Day {{ today.day }}</div>
       <h1 class="serif day-h">
-        {% if d.complete %}Today is done. 🍁{% else %}Today{% endif %}
+        {% if d.complete %}{{ c('dash.done_h') }}{% else %}{{ c('dash.today_h') }}{% endif %}
       </h1>
       <div class="dim" style="font-size:12.5px;margin-top:5px">
         {{ today_str }}
-        {% if days_left is not none and days_left > 0 %} · {{ days_left }} days left in this plan{% endif %}
+        {% if days_left is not none and days_left > 0 %} · {{ days_left }} {{ c('dash.days_left') }}{% endif %}
       </div>
     </div>
     <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
       {% if d.complete %}
-        <span class="pill-ok">✓ Day {{ today.day }} complete</span>
+        <span class="pill-ok">✓ Day {{ today.day }} {{ c('dash.pill_complete') }}</span>
       {% else %}
-        <span class="pill-todo">{{ d.done }}/{{ d.total }} tasks{% if not d.has_review %} · review pending{% endif %}</span>
+        <span class="pill-todo">{{ d.done }}/{{ d.total }} {{ c('dash.pill_tasks') }}{% if not d.has_review %} {{ c('dash.review_pending') }}{% endif %}</span>
       {% endif %}
-      <a class="btn ghost sm" href="{{ url_for('full_plan') }}">Full plan →</a>
+      <a class="btn ghost sm" href="{{ url_for('full_plan') }}">{{ c('dash.full_btn') }}</a>
     </div>
   </div>
 
@@ -51,7 +51,7 @@
   </div>
 
   {% if today.before_start %}
-    <div class="flash warn" style="margin-top:18px">This plan hasn't started yet — here's Day 1 so you can get ahead.</div>
+    <div class="flash warn" style="margin-top:18px">{{ c('dash.before_start') }}</div>
   {% endif %}
 
   <!-- ══ CATCH-UP ══ -->
@@ -59,19 +59,19 @@
     <div class="catchup">
       <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
         <span style="font-size:15px">⏳</span>
-        <h3 style="font-size:14.5px">Still open from earlier</h3>
+        <h3 style="font-size:14.5px">{{ c('dash.backlog_h') }}</h3>
       </div>
       {% for b in today.backlog %}
         <a class="cu-row" href="#day-{{ b.day }}">
           <span class="cu-day">Day {{ b.day }}</span>
           <span class="cu-txt">{{ b.done }}/{{ b.total }} done · <b style="color:#f0b9a8">{{ b.reason }}</b></span>
-          <span class="cu-go">Finish →</span>
+          <span class="cu-go">{{ c('dash.backlog_finish') }}</span>
         </a>
       {% endfor %}
       {% if today.backlog_count > today.backlog|length %}
         <div class="dim" style="font-size:12px;padding:4px 12px 0">
           + {{ today.backlog_count - today.backlog|length }} earlier day{{ '' if today.backlog_count - today.backlog|length == 1 else 's' }} still open —
-          <a href="{{ url_for('full_plan') }}" style="color:var(--gold)">see full plan</a>
+          <a href="{{ url_for('full_plan') }}" style="color:var(--gold)">{{ c('dash.see_full') }}</a>
         </div>
       {% endif %}
     </div>
@@ -92,13 +92,13 @@
           <div class="task-t" style="margin-top:7px">{{ it['title'] }}</div>
           {% if it['source'] %}<div class="task-meta">{{ it['source'] }}</div>{% endif %}
           {% if it['note'] %}<div class="task-note">{{ it['note'] }}</div>{% endif %}
-          {% if it['url'] %}<a class="lnk" href="{{ it['url'] }}" target="_blank" rel="noopener">Open resource →</a>{% endif %}
+          {% if it['url'] %}<a class="lnk" href="{{ it['url'] }}" target="_blank" rel="noopener">{{ c('dash.open_resource') }}</a>{% endif %}
         </div>
       </div>
     {% else %}
       <div class="card empty" style="padding:38px">
         <div class="big">🌤️</div>
-        <p class="sub" style="margin:0">Nothing scheduled for Day {{ today.day }}. Rest is part of the plan.</p>
+        <p class="sub" style="margin:0">{{ c('dash.rest').replace('{day}', today.day|string) }}</p>
       </div>
     {% endfor %}
   </div>
@@ -107,29 +107,29 @@
   <div class="review-card {{ 'has' if d.has_review }}">
     <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap">
       <div>
-        <h2 class="serif" style="font-size:21px">Daily review</h2>
+        <h2 class="serif" style="font-size:21px">{{ c('dash.review_h') }}</h2>
         <p class="dim" style="font-size:13px;margin-top:4px">
-          {% if d.has_review %}You wrote this today. Edit it if you've changed your mind.{% else %}What did today's reading and audio actually do to you?{% endif %}
+          {% if d.has_review %}{{ c('dash.review_sub_done') }}{% else %}{{ c('dash.review_sub_new') }}{% endif %}
         </p>
       </div>
-      {% if d.has_review %}<span class="pill-ok">✓ Submitted</span>{% endif %}
+      {% if d.has_review %}<span class="pill-ok">{{ c('dash.submitted') }}</span>{% endif %}
     </div>
 
     <form method="post" action="{{ url_for('day_review', day_no=today.day) }}" style="margin-top:18px">
       <input type="hidden" name="plan_id" value="{{ today.plan['id'] }}">
       <div class="row two">
         <div class="field">
-          <label class="f">What stood out / what moved?</label>
-          <textarea name="wins" rows="3" placeholder="One sentence is enough.">{{ d.review['wins'] if d.review else '' }}</textarea>
+          <label class="f">{{ c('dash.label_wins') }}</label>
+          <textarea name="wins" rows="3" placeholder="{{ c('dash.ph_wins') }}">{{ d.review['wins'] if d.review else '' }}</textarea>
         </div>
         <div class="field">
-          <label class="f">What's resisting / what got in the way?</label>
-          <textarea name="challenges" rows="3" placeholder="Be honest, not tidy.">{{ d.review['challenges'] if d.review else '' }}</textarea>
+          <label class="f">{{ c('dash.label_friction') }}</label>
+          <textarea name="challenges" rows="3" placeholder="{{ c('dash.ph_friction') }}">{{ d.review['challenges'] if d.review else '' }}</textarea>
         </div>
       </div>
       <div style="display:flex;gap:14px;align-items:end;flex-wrap:wrap">
         <div class="field" style="margin:0;min-width:180px">
-          <label class="f">Rate the day</label>
+          <label class="f">{{ c('dash.rate') }}</label>
           <select name="rating">
             <option value="">—</option>
             {% for n,lab in [(5,'5 · Excellent'),(4,'4 · Strong'),(3,'3 · Steady'),(2,'2 · Rough'),(1,'1 · Barely')] %}
@@ -137,7 +137,7 @@
             {% endfor %}
           </select>
         </div>
-        <button class="btn gold">{{ 'Update review' if d.has_review else 'Submit review' }}</button>
+        <button class="btn gold">{{ c('dash.btn_update') if d.has_review else c('dash.btn_submit') }}</button>
       </div>
     </form>
   </div>
@@ -147,12 +147,12 @@
     <div class="pulse">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:14px">
         <div>
-          <div class="eyebrow">Team pulse</div>
+          <div class="eyebrow">{{ c('dash.pulse_eyebrow') }}</div>
           <h2 class="serif" style="font-size:20px;margin-top:8px">
-            {{ board.today_logged }} of {{ board.total_members }} logged today
+            {{ c('dash.pulse_h').replace('{done}', board.today_logged|string).replace('{total}', board.total_members|string) }}
           </h2>
         </div>
-        <a class="btn ghost sm" href="{{ url_for('team') }}">See the board →</a>
+        <a class="btn ghost sm" href="{{ url_for('team') }}">{{ c('dash.board_btn') }}</a>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
         {% for b in board.board %}
@@ -253,7 +253,7 @@
         var pill=document.querySelector('.pill-todo');
         if(pill) pill.textContent = pill.textContent.replace(/^\d+/, data.plan_done);
       })
-      .catch(function(){ alert('Could not save that tick.'); })
+      .catch(function(){ window.toast('Could not save that tick — try again.', 'error'); })
       .finally(function(){ btn.disabled=false; });
     });
   });

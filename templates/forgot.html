@@ -3,14 +3,11 @@
 {% block body %}
   <div class="wrap" style="padding:52px 18px 64px">
     <div class="panel" style="max-width:480px;margin:0 auto;padding:30px">
-      <h2 style="margin:0 0 6px">Forgot your password?</h2>
+      <h2 style="margin:0 0 6px">{{ c('forgot.h') }}</h2>
       <p class="muted" style="font-size:13.5px;line-height:1.6;margin:0 0 18px">
-        This is a private team — there's no self-serve reset by email yet.
-        Your plan owner can generate a one-time reset link for you from the
-        Admin area. Message them and they'll send you a link that works for
-        24 hours.
+        {{ c('forgot.p') }}
       </p>
-      <a class="btn gold" href="{{ url_for('landing') }}">Back to sign in</a>
+      <a class="btn gold" href="{{ url_for('landing') }}">{{ c('forgot.btn') }}</a>
     </div>
   </div>
 {% endblock %}

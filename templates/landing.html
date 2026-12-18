@@ -9,31 +9,27 @@
   <div class="wrap hero-in">
 
     <div class="hero-copy">
-      <div class="eyebrow">The Dream Team · Core Leaders</div>
-      <h1 class="serif hero-h">Formation,<br><em>not information.</em></h1>
-      <div class="hero-pair">💙🍁 <span>the Dream Team</span></div>
-      <p class="hero-p">
-        A personal Growth Plan for the leaders closest to the work.
-        Books to read. Messages to sit with. Assignments to actually do.
-        A plan you start together — and finish together.
-      </p>
+      <div class="eyebrow">{{ c('landing.eyebrow') }}</div>
+      <h1 class="serif hero-h">{{ c('landing.title1') }}<br><em>{{ c('landing.title2') }}</em></h1>
+      <div class="hero-pair">💙🍁 <span>{{ c('landing.pair') }}</span></div>
+      <p class="hero-p">{{ c('landing.hero_p') }}</p>
 
       <div class="chips">
-        <span class="chip">📖 Reading</span>
-        <span class="chip">🎧 Audio</span>
-        <span class="chip">✅ Assignments</span>
-        <span class="chip">✍️ Review</span>
+        <span class="chip">{{ c('landing.chip1') }}</span>
+        <span class="chip">{{ c('landing.chip2') }}</span>
+        <span class="chip">{{ c('landing.chip3') }}</span>
+        <span class="chip">{{ c('landing.chip4') }}</span>
       </div>
 
       {% if demo %}
       <div class="demo">
-        <div class="demo-h">Jump straight in · no login needed</div>
+        <div class="demo-h">{{ c('landing.demo_h') }}</div>
         <div style="display:flex;gap:9px;flex-wrap:wrap">
-          <a class="btn gold sm" href="{{ url_for('demo_login', role='admin') }}">Enter as Owner →</a>
-          <a class="btn ghost sm" href="{{ url_for('demo_login', role='member') }}">Enter as Member →</a>
+          <a class="btn gold sm" href="{{ url_for('demo_login', role='admin') }}">{{ c('landing.demo_owner') }}</a>
+          <a class="btn ghost sm" href="{{ url_for('demo_login', role='member') }}">{{ c('landing.demo_member') }}</a>
         </div>
         <div class="demo-pw" style="margin-top:13px">
-          or log in manually &mdash; <code>admin@dreamteam.app</code> / <code>dreamteam</code>
+          {{ c('landing.demo_pw')|safe }}
         </div>
       </div>
       {% endif %}
@@ -43,63 +39,60 @@
     <div class="auth">
       <div class="card pad" style="padding:30px">
         <div id="pane-login">
-          <h2 class="serif" style="font-size:23px;margin-bottom:5px">Welcome back</h2>
-          <p class="sub" style="font-size:13.5px;margin:0 0 22px">Pick up where you left off.</p>
+          <h2 class="serif" style="font-size:23px;margin-bottom:5px">{{ c('landing.login_h') }}</h2>
+          <p class="sub" style="font-size:13.5px;margin:0 0 22px">{{ c('landing.login_sub') }}</p>
           <form method="post" action="{{ url_for('login') }}">
             <div class="field"><label class="f">Email</label><input type="email" name="email" required placeholder="you@team.com" autocomplete="email"></div>
             <div class="field"><label class="f">Password</label><div class="pw"><input type="password" name="password" required placeholder="••••••••" autocomplete="current-password"><button type="button" class="pw-btn">Show</button></div></div>
-            <button class="btn gold" style="width:100%">Log in</button>
+            <button class="btn gold" style="width:100%">{{ c('landing.login_btn') }}</button>
           </form>
           <p style="text-align:center;margin:11px 0 0;font-size:12.5px">
-            <a href="{{ url_for('forgot') }}" style="color:var(--muted)">Forgot password?</a>
+            <a href="{{ url_for('forgot') }}" style="color:var(--muted)">{{ c('landing.forgot') }}</a>
           </p>
-          <p class="auth-alt" style="color:#7f92ad">
-            Inner Circle members only. Access is by invitation —
-            <span style="color:var(--text-soft)">check your invite link.</span>
-          </p>
+          <p class="auth-alt" style="color:#7f92ad">{{ c('landing.login_note')|safe }}</p>
         </div>
 
         <div id="pane-register" style="display:none">
-          <h2 class="serif" style="font-size:23px;margin-bottom:5px">Create your account</h2>
-          <p class="sub" style="font-size:13.5px;margin:0 0 22px">You'll land on the active Growth Plan immediately.</p>
+          <h2 class="serif" style="font-size:23px;margin-bottom:5px">{{ c('landing.reg_h') }}</h2>
+          <p class="sub" style="font-size:13.5px;margin:0 0 22px"{{ c('landing.reg_sub') }}</p>
           <form method="post" action="{{ url_for('register') }}">
             <div class="field"><label class="f">Full name</label><input name="name" required placeholder="Grace Adeyemi" autocomplete="name"></div>
             <div class="field"><label class="f">Email</label><input type="email" name="email" required placeholder="you@team.com" autocomplete="email"></div>
             <div class="field"><label class="f">Password</label><div class="pw"><input type="password" name="password" required minlength="6" placeholder="At least 6 characters" autocomplete="new-password"><button type="button" class="pw-btn">Show</button></div></div>
-            <button class="btn gold" style="width:100%">Create account</button>
+            <button class="btn gold" style="width:100%">{{ c('landing.reg_btn') }}</button>
           </form>
-          <p class="auth-alt">Already have one? <a href="#" onclick="switchPane('login');return false">Log in</a></p>
+          <p class="auth-alt">{{ c('landing.reg_alt') }} <a href="#" onclick="switchPane('login');return false">Log in</a></p>
         </div>
       </div>
-      <div class="auth-note">Dream Team only · accounts are individual and private</div>
+      <div class="auth-note">{{ c('landing.auth_note') }}</div>
     </div>
   </div>
 </section>
 
 <!-- ── HOW IT WORKS ─────────────────────────── -->
 <section class="wrap" style="padding:70px 26px 20px">
-  <div class="eyebrow">How the plan runs</div>
-  <h2 class="serif" style="font-size:30px;margin:14px 0 34px;max-width:20ch">A plan with a shape, not a feed.</h2>
+  <div class="eyebrow">{{ c('landing.how_eyebrow') }}</div>
+  <h2 class="serif" style="font-size:30px;margin:14px 0 34px;max-width:20ch">{{ c('landing.how_h') }}</h2>
   <div class="steps">
     <div class="step">
       <div class="step-n">01</div>
-      <h3>You set the plan</h3>
-      <p>Books, audio and assignments — each with an instruction, grouped into weeks, under a plan with an end date.</p>
+      <h3>{{ c('landing.step1_h') }}</h3>
+      <p>{{ c('landing.step1_p') }}</p>
     </div>
     <div class="step">
       <div class="step-n">02</div>
-      <h3>They walk it out</h3>
-      <p>Each leader gets their own account and their own progress. Nothing is shared, nothing is compared behind closed doors.</p>
+      <h3>{{ c('landing.step2_h') }}</h3>
+      <p>{{ c('landing.step2_p') }}</p>
     </div>
     <div class="step">
       <div class="step-n">03</div>
-      <h3>You watch it move</h3>
-      <p>See exactly where each person is — reading done, audio heard, assignments completed — without touching their record.</p>
+      <h3>{{ c('landing.step3_h') }}</h3>
+      <p>{{ c('landing.step3_p') }}</p>
     </div>
     <div class="step">
       <div class="step-n">04</div>
-      <h3>They close it well</h3>
-      <p>When the plan ends, a written review: what grew, what didn't, what changes next time.</p>
+      <h3>{{ c('landing.step4_h') }}</h3>
+      <p>{{ c('landing.step4_p') }}</p>
     </div>
   </div>
 </section>

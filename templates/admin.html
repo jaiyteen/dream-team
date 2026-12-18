@@ -1,18 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Admin · Dream Team
-<script>
-document.querySelectorAll('.copy-btn').forEach(function(btn){
-  btn.addEventListener('click', function(){
-    var text = btn.dataset.copy;
-    var done = function(){ var o=btn.textContent; btn.textContent='Copied ✓';
-      setTimeout(function(){ btn.textContent=o; }, 1600); };
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(text).then(done).catch(function(){ prompt('Copy this link:', text); });
-    } else { prompt('Copy this link:', text); }
-  });
-});
-</script>
-{% endblock %}
+{% block title %}Admin · Dream Team{% endblock %}
 {% block body %}
 <div class="wrap" style="padding-top:34px">
   <div class="eyebrow">Plan owner</div>
@@ -30,6 +17,7 @@ document.querySelectorAll('.copy-btn').forEach(function(btn){
   <div style="display:flex;justify-content:space-between;align-items:center;margin:36px 0 14px">
     <h2 class="serif" style="font-size:22px">Plans</h2>
     <div style="display:flex;gap:9px">
+      <a class="btn sm ghost" href="{{ url_for('admin_copy') }}">Site wording →</a>
       <a class="btn sm ghost" href="{{ url_for('admin_insights') }}">Insights →</a>
       <button class="btn sm gold" onclick="document.getElementById('newplan').style.display='block';this.style.display='none'">+ New plan</button>
     </div>
@@ -114,7 +102,7 @@ document.querySelectorAll('.copy-btn').forEach(function(btn){
       <div style="display:flex;gap:8px;align-items:center">
         {% if not inv['used_at'] and not inv['revoked'] %}
           <button class="btn ghost sm copy-btn" data-copy="{{ link }}">Copy</button>
-          <form method="post" action="{{ url_for('revoke_invite', invite_id=inv['id']) }}">
+          <form method="post" action="{{ url_for('revoke_invite', invite_id=inv['id']) }}" data-confirm="Revoke this invite link? It stops working immediately — you can always create a new invite." data-title="Revoke invite?" data-ok="Revoke">
             <button class="btn danger sm">Revoke</button>
           </form>
         {% endif %}
@@ -161,7 +149,7 @@ document.querySelectorAll('.copy-btn').forEach(function(btn){
           <div class="dim" style="font-size:13px;align-self:center">No plan assigned</div>
         {% endif %}
         <a class="btn ghost sm" href="{{ url_for('admin_member', user_id=m['id']) }}">Insights →</a>
-        <form method="post" action="{{ url_for('remove_member', user_id=m['id']) }}" onsubmit="return confirm('Remove {{ m['name'] }} from the team? They can no longer sign in — their history stays until you erase it permanently.')">
+        <form method="post" action="{{ url_for('remove_member', user_id=m['id']) }}" data-confirm="Remove {{ m['name'] }} from the team? They can no longer sign in — their history is kept, and you can restore them anytime from the Removed list below." data-title="Remove member?" data-ok="Remove">
           <button class="btn ghost sm" style="border-color:rgba(212,103,74,.45);color:#f0a48c">Remove</button>
         </form>
       </div>
@@ -169,6 +157,30 @@ document.querySelectorAll('.copy-btn').forEach(function(btn){
   {% else %}
     <div class="card empty"><div class="big">👥</div><p class="sub" style="margin:0">No members have signed up yet.</p></div>
   {% endfor %}
+
+  {% if removed %}
+  <div class="divider"></div>
+  <h2 class="serif" style="font-size:22px;margin-bottom:5px">Removed</h2>
+  <p class="dim" style="font-size:12.5px;margin:0 0 16px">
+    These accounts can't sign in — but nothing was deleted. Restore any of them here.
+  </p>
+  {% for r in removed %}
+    <div class="member-row" style="opacity:.72">
+      <div style="display:flex;align-items:center;gap:14px;min-width:0">
+        <div style="width:40px;height:40px;border-radius:11px;flex:0 0 auto;
+          background:linear-gradient(150deg,#24344b,#1a2433);color:#8fa3bf;
+          display:grid;place-items:center;font-weight:700;font-size:15px">{{ r['name'][0] }}</div>
+        <div style="min-width:0">
+          <b style="font-size:15px">{{ r['name'] }}</b>
+          <div class="dim" style="font-size:12px">{{ r['email'] }}</div>
+        </div>
+      </div>
+      <form method="post" action="{{ url_for('restore_member', user_id=r['id']) }}">
+        <button class="btn ghost sm" style="border-color:rgba(63,158,116,.4);color:#8fe0bd">Restore</button>
+      </form>
+    </div>
+  {% endfor %}
+  {% endif %}
 </div>
 
 <style>

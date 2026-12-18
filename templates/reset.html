@@ -4,13 +4,13 @@
   <div class="wrap" style="padding:52px 18px 64px">
     <div class="panel" style="max-width:480px;margin:0 auto;padding:30px">
       {% if valid %}
-        <h2 style="margin:0 0 6px">Set a new password</h2>
+        <h2 style="margin:0 0 6px">{{ c('reset.h') }}</h2>
         <p class="muted" style="font-size:13.5px;margin:0 0 18px">
-          This link works once. Pick a password of at least 6 characters.
+          {{ c('reset.p') }}
         </p>
         <form method="post">
           <div class="field">
-            <label class="f">New password</label>
+            <label class="f">{{ c('reset.pw_label') }}</label>
             <div class="pw">
               <input type="password" name="password" required minlength="6"
                      placeholder="At least 6 characters" autocomplete="new-password">
@@ -18,22 +18,21 @@
             </div>
           </div>
           <div class="field">
-            <label class="f">Confirm new password</label>
+            <label class="f">{{ c('reset.pw2_label') }}</label>
             <div class="pw">
               <input type="password" name="password2" required minlength="6"
                      placeholder="Type it again" autocomplete="new-password">
               <button type="button" class="pw-btn">Show</button>
             </div>
           </div>
-          <button class="btn gold" style="width:100%">Update password</button>
+          <button class="btn gold" style="width:100%">{{ c('reset.btn') }}</button>
         </form>
       {% else %}
-        <h2 style="margin:0 0 6px">Link no longer works</h2>
+        <h2 style="margin:0 0 6px">{{ c('reset.invalid_h') }}</h2>
         <p class="muted" style="font-size:13.5px;line-height:1.6;margin:0 0 18px">
-          This reset link has expired or has already been used. Ask your plan
-          owner for a fresh one from Admin → your insights page.
+          {{ c('reset.invalid_p') }}
         </p>
-        <a class="btn gold" href="{{ url_for('landing') }}">Back to sign in</a>
+        <a class="btn gold" href="{{ url_for('landing') }}">{{ c('reset.invalid_btn') }}</a>
       {% endif %}
     </div>
   </div>

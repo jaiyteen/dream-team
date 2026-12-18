@@ -16,11 +16,14 @@
     </div>
     <div style="display:flex;gap:9px;align-items:center">
       <span class="pill {{ plan['status'] }}">{{ plan['status'] }}</span>
-      <form method="post" action="{{ url_for('plan_status', plan_id=plan['id']) }}">
+      <form method="post" action="{{ url_for('plan_status', plan_id=plan['id']) }}"
+            data-confirm="{{ 'End this plan? Members will see it as ended and can no longer tick tasks — you can reopen it later.' if plan['status']=='active' else 'Reopen this plan? Members will be able to tick tasks again.' }}"
+            data-title="{{ 'End this plan?' if plan['status']=='active' else 'Reopen plan?' }}"
+            data-ok="{{ 'End plan' if plan['status']=='active' else 'Reopen' }}">
         <input type="hidden" name="status" value="{{ 'archived' if plan['status']=='active' else 'active' }}">
         <button class="btn sm ghost">{{ 'End plan' if plan['status']=='active' else 'Reopen' }}</button>
       </form>
-      <form method="post" action="{{ url_for('delete_plan', plan_id=plan['id']) }}" onsubmit="return confirm('Delete this plan permanently? All its days, items and every tick on it will be gone. This cannot be undone.')">
+      <form method="post" action="{{ url_for('delete_plan', plan_id=plan['id']) }}" data-confirm="Delete this plan permanently? All its days, items and every tick on it will be gone. This cannot be undone." data-title="Delete plan?" data-ok="Delete forever">
         <button class="btn sm ghost" style="border-color:rgba(212,103,74,.45);color:#f0a48c">Delete plan</button>
       </form>
     </div>
@@ -70,7 +73,7 @@
             {% if it['note'] %}<div class="note">{{ it['note'] }}</div>{% endif %}
           </div>
           <form method="post" action="{{ url_for('delete_item', item_id=it['id']) }}"
-                onsubmit="return confirm('Remove this item? Member ticks on it will go too.')">
+                data-confirm="Remove this item? Member ticks on it will go too." data-title="Remove item?" data-ok="Remove">
             <button class="btn danger sm">Remove</button>
           </form>
         </div>
