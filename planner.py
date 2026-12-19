@@ -24,7 +24,8 @@ def validate_days(days, count):
         for task in day["tasks"]:
             if not isinstance(task, dict) or task.get("kind") not in tuple(KIND_META):
                 raise ValueError("Choose a valid activity type.")
-            for field, limit in (("title", 200), ("note", 1000), ("url", 2048)):
+            task.setdefault("source", "")
+            for field, limit in (("source", 300), ("title", 200), ("note", 1000), ("url", 2048)):
                 if not isinstance(task.get(field), str) or len(task[field]) > limit:
                     raise ValueError("Check the activity details.")
                 task[field] = task[field].strip()

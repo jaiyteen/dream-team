@@ -1,77 +1,69 @@
 {% extends "base.html" %}
-{% block title %}{{ m.user['name'] }} · Insights{% endblock %}
+{% block title %}{{ m.user['name'] }} {{ c('admin_member.insights') }}{% endblock %}
 {% block body %}
 <div class="wrap" style="padding-top:32px">
-  <a href="{{ url_for('admin_insights') }}" style="font-size:12.5px;color:var(--muted);text-decoration:none">← All insights</a>
+  <a href="{{ url_for('admin_insights') }}" style="font-size:12.5px;color:var(--muted);text-decoration:none">{{ c('admin_member.all_insights') }}</a>
 
   <!-- header -->
   <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:18px;flex-wrap:wrap;margin-top:14px">
     <div style="display:flex;align-items:center;gap:15px;min-width:0">
       <div class="ava-lg">{{ m.user['name'][0] }}</div>
       <div style="min-width:0">
-        <div class="eyebrow">Member insight</div>
+        <div class="eyebrow">{{ c('admin_member.member_insight') }}</div>
         <h1 class="serif page-h" style="font-size:clamp(26px,3.6vw,36px)">{{ m.user['name'] }}</h1>
         <div class="dim" style="font-size:12.5px;margin-top:3px">
-          {{ m.user['email'] }} · joined on day {{ m.joined_day }} of this plan
+          {{ m.user['email'] }} {{ c('admin_member.joined_on_day') }} {{ m.joined_day }} {{ c('admin_member.of_this_plan') }}
         </div>
       </div>
     </div>
     <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
-      {% if m.streak %}<span class="pill active">{{ m.streak }} day streak</span>{% endif %}
-      <span class="pill">{{ m.overall.pct }}% of plan</span>
-      <form method="post" action="{{ url_for('reset_password_request', user_id=m.user['id']) }}" data-confirm="Create a one-time reset link for {{ m.user['name'] }}? Any previous unused link will stop working." data-title="Reset password?" data-ok="Create link">
-        <button class="btn ghost sm">Reset password</button>
+      {% if m.streak %}<span class="pill active">{{ m.streak }} {{ c('admin_member.day_streak') }}</span>{% endif %}
+      <span class="pill">{{ m.overall.pct }}{{ c('admin_member.of_plan') }}</span>
+      <form method="post" action="{{ url_for('reset_password_request', user_id=m.user['id']) }}" data-confirm="{{ c('admin_member.create_a_one_time_reset_link_for_value1_an')|replace('{value1}', m.user['name']|string) }}" data-title="{{ c('admin_member.reset_password') }}" data-ok="{{ c('admin_member.create_link') }}">
+        <button class="btn ghost sm">{{ c('admin_member.reset_password25') }}</button>
       </form>
-      <form method="post" action="{{ url_for('erase_member', user_id=m.user['id']) }}" data-confirm="Permanently erase {{ m.user['name'] }} and ALL their data? This cannot be undone — if you only need them gone temporarily, use Remove instead." data-title="Erase permanently?" data-ok="Erase forever">
-        <button class="btn ghost sm" style="border-color:rgba(212,103,74,.45);color:#f0a48c">Erase</button>
+      <form method="post" action="{{ url_for('erase_member', user_id=m.user['id']) }}" data-confirm="{{ c('admin_member.permanently_erase_value1_and_all_their_dat')|replace('{value1}', m.user['name']|string) }}" data-title="{{ c('admin_member.erase_permanently') }}" data-ok="{{ c('admin_member.erase_forever') }}">
+        <button class="btn ghost sm" style="border-color:rgba(212,103,74,.45);color:#f0a48c">{{ c('admin_member.erase') }}</button>
       </form>
     </div>
   </div>
-  {% if request.args.get('reset') %}
-  <div class="flash ok" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
-    <span>One-time reset link (valid 24 hours) — send it to {{ m.user['name'] }}:</span>
-    <code style="font-size:11.5px;word-break:break-all">{{ request.host_url.rstrip('/') }}/reset/{{ request.args.get('reset') }}</code>
-    <button type="button" class="btn ghost sm" data-copy="{{ request.host_url.rstrip('/') }}/reset/{{ request.args.get('reset') }}">Copy link</button>
-  </div>
-  {% endif %}
-
   <!-- momentum -->
   {% set cm = m.comparison.month %}
   {% set cw = m.comparison.week %}
   <div class="momentum">
     <div class="mo-left">
-      <div class="mo-label">Momentum</div>
+      <div class="mo-label">{{ c('admin_member.momentum') }}</div>
       {% if cm.tasks.pct is none %}
-        <div class="mo-verdict flat">Just getting started</div>
-        <div class="mo-sub">No previous month to compare against yet.</div>
+        <div class="mo-verdict flat">{{ c('admin_member.just_getting_started') }}</div>
+        <div class="mo-sub">{{ c('admin_member.no_previous_month_to_compare_against_yet') }}</div>
       {% else %}
         <div class="mo-verdict {{ cm.tasks.dir }}">
           {% if cm.tasks.dir == 'up' %}▲{% elif cm.tasks.dir == 'down' %}▼{% else %}▬{% endif %}
           {{ cm.tasks.pct|abs }}%
-          <span class="mo-vs">vs last month</span>
+          <span class="mo-vs">{{ c('admin_member.vs_last_month') }}</span>
         </div>
         <div class="mo-sub">
-          {{ cm.now.tasks }} tasks this month vs {{ cm.before.tasks }} last month
-          {% if cm.days.pct is not none %} · active days {{ '+' if cm.days.pct > 0 else '' }}{{ cm.days.pct }}%{% endif %}
+          {{ cm.now.tasks }} {{ c('admin_member.tasks_this_month_vs') }} {{ cm.before.tasks }} {{ c('admin_member.last_month') }}
+          {% if cm.days.pct is not none %} {{ c('admin_member.active_days') }} {{ '+' if cm.days.pct > 0 else '' }}{{ cm.days.pct }}%{% endif %}
         </div>
       {% endif %}
     </div>
 
     <div class="mo-right">
-      {% for key, label in [('month','This month'),('week','This week')] %}
-        {% set c = m.comparison[key] %}
+      {% for key, label in [('month',c('admin_member.this_month')),('week',c('admin_member.this_week'))] %}
+        {% set metrics = m.comparison[key] %}
         <div class="mo-chip">
           <div class="mo-chip-l">{{ label }}</div>
           <div class="mo-chip-row">
-            <span class="mo-now">{{ c.now.tasks }}</span>
-            {% if c.tasks.pct is not none %}
-              <span class="mo-delta {{ c.tasks.dir }}">
-                {% if c.tasks.dir == 'up' %}▲{% elif c.tasks.dir == 'down' %}▼{% else %}▬{% endif %}
-                {{ c.tasks.pct|abs }}%
+            <span class="mo-now">{{ metrics.now.tasks }}</span>
+            {% if metrics.tasks.pct is not none %}
+              <span class="mo-delta {{ metrics.tasks.dir }}">
+                {% if metrics.tasks.dir == 'up' %}▲{% elif metrics.tasks.dir == 'down' %}▼{% else %}▬{% endif %}
+                {{ metrics.tasks.pct|abs }}%
               </span>
             {% endif %}
           </div>
-          <div class="mo-chip-b">was {{ c.before.tasks }}</div>
+          <div class="mo-chip-b">{{ c('admin_member.was') }} {{ metrics.before.tasks }}</div>
         </div>
       {% endfor %}
     </div>
@@ -79,20 +71,20 @@
 
   <!-- three windows -->
   <div class="wins">
-    {% for key, label, sub in [('week','This week','last 7 days'),
-                               ('month','This month','last 30 days'),
-                               ('half','Six months','last 182 days')] %}
+    {% for key, label, sub in [('week',c('admin_member.this_week'),c('admin_member.last_7_days')),
+                               ('month',c('admin_member.this_month'),c('admin_member.last_30_days')),
+                               ('half',c('admin_member.six_months'),c('admin_member.last_182_days'))] %}
       {% set w = m.windows[key] %}
       <div class="wcard">
         <div class="wl">{{ label }}</div>
         <div class="wdim">{{ sub }}</div>
         <div class="wbig">{{ w.tasks }}</div>
-        <div class="wdim2">tasks completed</div>
+        <div class="wdim2">{{ c('admin_member.tasks_completed') }}</div>
 
         <div class="wbar-track"><i style="width:{{ w.engagement_pct }}%"></i></div>
-        <div class="wrow"><span>Showed up</span><b>{{ w.logins }}/{{ w.days_in_window }} days</b></div>
-        <div class="wrow"><span>Active days</span><b>{{ w.active_days }}</b></div>
-        <div class="wrow"><span>Reviews</span><b>{{ w.reviews }}</b></div>
+        <div class="wrow"><span>{{ c('admin_member.showed_up') }}</span><b>{{ w.logins }}/{{ w.days_in_window }} {{ c('admin_member.days') }}</b></div>
+        <div class="wrow"><span>{{ c('admin_member.active_days41') }}</span><b>{{ w.active_days }}</b></div>
+        <div class="wrow"><span>{{ c('admin_member.reviews') }}</span><b>{{ w.reviews }}</b></div>
       </div>
     {% endfor %}
   </div>
@@ -101,17 +93,17 @@
   <div class="card pad" style="margin-top:22px">
     <div style="display:flex;justify-content:space-between;align-items:baseline;gap:14px;flex-wrap:wrap">
       <div>
-        <h2 class="serif" style="font-size:20px">12-week trend</h2>
-        <p class="dim" style="font-size:12.5px;margin-top:4px">Tasks completed per week — is momentum building or fading?</p>
+        <h2 class="serif" style="font-size:20px">{{ c('admin_member.12_week_trend') }}</h2>
+        <p class="dim" style="font-size:12.5px;margin-top:4px">{{ c('admin_member.tasks_completed_per_week_is_momentum_build') }}</p>
       </div>
       {% set peak = (m.trend | map(attribute='tasks') | max) or 1 %}
-      <div class="dim" style="font-size:11.5px">peak {{ peak }} · week</div>
+      <div class="dim" style="font-size:11.5px">{{ c('admin_member.peak') }} {{ peak }} {{ c('admin_member.week') }}</div>
     </div>
 
     <div class="chart">
       {% for t in m.trend %}
         {% set h = (t.tasks / peak * 100) if peak else 0 %}
-        <div class="cbar-wrap" title="Week ending {{ t.week_end }} · {{ t.tasks }} tasks">
+        <div class="cbar-wrap" title="{{ c('admin_member.week_ending_value1_value2_tasks')|replace('{value1}', t.week_end|string)|replace('{value2}', t.tasks|string) }}">
           <div class="cval">{{ t.tasks if t.tasks else '' }}</div>
           <div class="cbar" style="height:{{ h if h > 3 else (3 if t.tasks else 1) }}%"></div>
           <div class="clbl">{{ t.week_end.strftime('%d/%m') }}</div>
@@ -123,10 +115,10 @@
   <!-- habits + reviews -->
   <div class="two">
     <div class="card pad">
-      <h2 class="serif" style="font-size:19px;margin-bottom:4px">When they show up</h2>
-      <p class="dim" style="font-size:12.5px;margin-bottom:16px">Tasks completed, by day of week.</p>
+      <h2 class="serif" style="font-size:19px;margin-bottom:4px">{{ c('admin_member.when_they_show_up') }}</h2>
+      <p class="dim" style="font-size:12.5px;margin-bottom:16px">{{ c('admin_member.tasks_completed_by_day_of_week') }}</p>
       {% set dowmax = (m.dow.values() | max) if m.dow else 1 %}
-      {% for idx, name in [(1,'Mon'),(2,'Tue'),(3,'Wed'),(4,'Thu'),(5,'Fri'),(6,'Sat'),(0,'Sun')] %}
+      {% for idx, name in [(1,c('admin_member.mon')),(2,c('admin_member.tue')),(3,c('admin_member.wed')),(4,c('admin_member.thu')),(5,c('admin_member.fri')),(6,c('admin_member.sat')),(0,c('admin_member.sun'))] %}
         {% set v = m.dow.get(idx, 0) %}
         <div class="dow-row">
           <span class="dow-n">{{ name }}</span>
@@ -137,20 +129,26 @@
     </div>
 
     <div class="card pad">
-      <h2 class="serif" style="font-size:19px;margin-bottom:4px">Recent reviews</h2>
-      <p class="dim" style="font-size:12.5px;margin-bottom:14px">What they're actually saying.</p>
-      {% for r in recent[:4] %}
+      <h2 class="serif" style="font-size:19px;margin-bottom:4px">{{ c('admin_member.recent_reviews') }}</h2>
+      <p class="dim" style="font-size:12.5px;margin-bottom:14px">{{ c('admin_member.what_they_re_actually_saying') }}</p>
+      {% for r in recent %}
         <div class="rev">
           <div class="rev-top">
-            <span class="dim" style="font-size:11px">{{ r['on_day'] }}{% if r['day'] %} · day {{ r['day'] }}{% endif %}</span>
+            <span class="dim" style="font-size:11px">{{ r.plan_title }} · {{ r['on_day'] }}{% if r['day'] %} {{ c('admin_member.day') }} {{ r['day'] }}{% endif %}</span>
             {% if r['rating'] %}<span style="color:var(--gold);font-size:11px">{{ '★' * r['rating'] }}</span>{% endif %}
           </div>
           {% if r.question %}<div class="dim">{{ r.question }}</div>{% endif %}
           {% if r.wins %}<div class="rev-t">{{ r.wins }}</div>{% endif %}
+          {% if r.application %}<div class="rev-t">{{ c('admin_member.application') }} {{ r.application }}</div>{% endif %}
           {% if r.challenges %}<div class="rev-c">{{ r.challenges }}</div>{% endif %}
+          <form method="post" action="{{ url_for('feedback',entry=r.id) }}" style="margin-top:12px">
+            <label class="f">{{ c('admin_member.private_feedback') }}<textarea name="feedback" required maxlength="3000" rows="3">{{ r.feedback or '' }}</textarea></label>
+            <button class="btn gold sm">{{ c('admin_member.update_feedback') if r.feedback else c('admin_member.send_feedback') }}</button>
+          </form>
+
         </div>
       {% else %}
-        <div class="empty" style="padding:26px"><p class="sub" style="margin:0;font-size:13px">No reviews written yet.</p></div>
+        <div class="empty" style="padding:26px"><p class="sub" style="margin:0;font-size:13px">{{ c('admin_member.no_reviews_written_yet') }}</p></div>
       {% endfor %}
     </div>
   </div>

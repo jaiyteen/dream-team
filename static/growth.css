@@ -1,0 +1,15 @@
+.growth {padding-top:32px;overflow-wrap:anywhere}
+.growth .card {margin:14px 0}
+.growth h2 {margin:24px 0 12px;font-size:23px}
+.growth .card h2 {margin-top:0}
+.growth .line,.growth .actions,.quick {display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.growth .line {justify-content:space-between}
+.growth .actions,.quick {margin:16px 0}
+.growth .dim,.quick .dim {font-size:13px;line-height:1.6}
+.growth summary {cursor:pointer}
+.growth a:not(.btn),.growth summary,.quick strong {color:var(--gold-lite)}
+.growth .entry,.growth form.line,.growth details .line {border-top:1px solid var(--line);padding:14px 0;line-height:1.7}
+.growth p,.notice {line-height:1.6;white-space:pre-line;overflow-wrap:anywhere}
+.growth .row>div,.growth .line>* {min-width:0}
+#install[hidden]{display:none}
+@media(max-width:1060px){.top .top-in{height:auto;flex-wrap:wrap;padding:12px 0;gap:8px}.top .nav{justify-content:flex-start}.top .nav a{padding:7px 9px}}

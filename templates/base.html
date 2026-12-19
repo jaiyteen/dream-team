@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{% block title %}Dream Team · Growth Plan{% endblock %}</title>
+<title>{% block title %}{{ c('base.dream_team_growth_plan') }}{% endblock %}</title>
 <style>
   :root{
     --void:#080b12; --deep:#0a0e16; --surface:#131b26; --surface-2:#18212e;
@@ -201,17 +201,26 @@
     .who{display:none}
   }
 </style>
+<meta name="theme-color" content="#0a0e16">
+<meta name="referrer" content="no-referrer">
+<link rel="manifest" href="/static/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/static/icon192.png">
+<link rel="stylesheet" href="/static/growth.css">
+<script defer src="/static/growth.js"></script>
+<link rel="stylesheet" href="/static/site.css">
+<script>const uiWords = {{ browser_words()|tojson }};</script>
 </head>
-<body>
+<body data-page="{{ request.endpoint }}">
 {% if user %}
 <header class="top">
   <div class="wrap top-in">
-    <a class="brand" href="{{ url_for('dashboard') }}"><span class="mark"><img src="{{ url_for('static', filename='mark.svg') }}" alt="" width="26" height="26"></span><span>Dream Team<span class="brand-dot">·</span><span class="brand-sub">{{ c('brand.sub') }}</span></span></a>
+    <a class="brand" href="{{ url_for('dashboard') }}"><span class="mark"><img src="{{ url_for('static', filename='mark.svg') }}" alt="" width="26" height="26"></span><span>{{ c('base.dream_team') }}<span class="brand-dot">·</span><span class="brand-sub">{{ c('brand.sub') }}</span></span></a>
     <nav class="nav">
       <a href="{{ url_for('dashboard') }}" class="{{ 'on' if request.endpoint=='dashboard' }}">{{ c('nav.today') }}</a>
       <a href="{{ url_for('full_plan') }}" class="{{ 'on' if request.endpoint=='full_plan' }}">{{ c('nav.plan') }}</a>
       <a href="{{ url_for('team') }}" class="{{ 'on' if request.endpoint=='team' }}">{{ c('nav.board') }}</a>
       <a href="{{ url_for('review') }}" class="{{ 'on' if request.endpoint=='review' }}">{{ c('nav.review') }}</a>
+      <a href="{{ url_for('hub') }}" class="{{ 'on' if request.endpoint=='hub' }}">{{ c('base.tools') }}</a>
       {% if user['role']=='admin' %}
       <a href="{{ url_for('admin_home') }}" class="{{ 'on' if request.endpoint and request.endpoint.startswith('admin') }}">{{ c('nav.admin') }}</a>
       {% endif %}
@@ -259,7 +268,7 @@ document.addEventListener('click', function (e) {
     if (i) {
       var showing = i.type === 'text';
       i.type = showing ? 'password' : 'text';
-      b.textContent = showing ? 'Show' : 'Hide';
+      b.textContent = showing ? uiWords.show : uiWords.hide;
     }
     return;
   }
@@ -267,7 +276,7 @@ document.addEventListener('click', function (e) {
   if (c && navigator.clipboard) {
     navigator.clipboard.writeText(c.getAttribute('data-copy')).then(function () {
       var t = c.textContent;
-      c.textContent = 'Copied!';
+      c.textContent = uiWords.copied;
       setTimeout(function () { c.textContent = t; }, 1500);
     });
   }
@@ -280,17 +289,18 @@ document.addEventListener('click', function (e) {
   ov.innerHTML = '<div class="modal">' +
     '<h4 class="serif"></h4><p></p>' +
     '<div class="modal-acts">' +
-    '<button type="button" class="btn ghost" data-x="cancel">Cancel</button>' +
-    '<button type="button" class="btn gold" data-x="ok">Confirm</button>' +
+    '<button type="button" class="btn ghost" data-x="cancel"></button>' +
+    '<button type="button" class="btn gold" data-x="ok"></button>' +
     '</div></div>';
   document.body.appendChild(ov);
+  ov.querySelector('[data-x=cancel]').textContent = uiWords.cancel;
   var pending = null;
   var h4 = ov.querySelector('h4'), p = ov.querySelector('p'), ok = ov.querySelector('[data-x=ok]');
   function close() { ov.classList.remove('on'); pending = null; }
   function ask(title, msg, okLabel, fn) {
     h4.textContent = title;
     p.textContent = msg;
-    ok.textContent = okLabel || 'Confirm';
+    ok.textContent = okLabel || uiWords.confirm;
     pending = fn;
     ov.classList.add('on');
   }
@@ -305,18 +315,18 @@ document.addEventListener('click', function (e) {
     var f = e.target;
     if (!f.hasAttribute || !f.hasAttribute('data-confirm')) return;
     e.preventDefault();
-    ask(f.getAttribute('data-title') || 'Are you sure?',
+    ask(f.getAttribute('data-title') || uiWords.ask,
         f.getAttribute('data-confirm'),
-        f.getAttribute('data-ok') || 'Confirm',
+        f.getAttribute('data-ok') || uiWords.confirm,
         function () { HTMLFormElement.prototype.submit.call(f); });
   }, true);
   document.addEventListener('click', function (e) {
     var a = e.target.closest ? e.target.closest('a[data-confirm]') : null;
     if (!a) return;
     e.preventDefault();
-    ask(a.getAttribute('data-title') || 'Are you sure?',
+    ask(a.getAttribute('data-title') || uiWords.ask,
         a.getAttribute('data-confirm'),
-        a.getAttribute('data-ok') || 'Confirm',
+        a.getAttribute('data-ok') || uiWords.confirm,
         function () { window.location.href = a.getAttribute('href'); });
   });
   window.toast = function (msg, kind) {

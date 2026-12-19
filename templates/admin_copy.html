@@ -1,45 +1,34 @@
 {% extends "base.html" %}
-{% block title %}Site wording · Admin{% endblock %}
+{% block title %}{{ c('admin_copy.site_wording_admin') }}{% endblock %}
 {% block body %}
-<div class="wrap" style="padding-top:34px;max-width:880px">
-  <div class="eyebrow">Admin</div>
-  <h1 class="serif page-h">Site wording</h1>
-  <p class="sub" style="margin-bottom:6px">
-    Change any word members see — headings, buttons, instructions — without touching code.
-    Type your version and press <b style="color:var(--gold-lite)">Save wording</b>.
-  </p>
-  <p class="dim" style="font-size:12.5px;margin:0 0 18px">
-    To restore the built-in wording for a field, put the original text back and save.
-    Fields marked <b style="color:var(--gold-lite)">· edited</b> are overriding the default.
-  </p>
-
-  <form method="post">
-    <div style="position:sticky;top:74px;z-index:40;display:flex;justify-content:flex-end;margin:0 0 14px">
-      <button class="btn gold">Save wording</button>
+<div class="wrap editor">
+  <a class="back" href="{{ url_for('admin_home') }}">{{ c('admin_copy.admin_console') }}</a>
+  <h1 class="serif page-h">{{ c('admin_copy.site_wording') }}</h1>
+  <p class="sub">{{ c('admin_copy.search_for_the_words_you_see_on_a_page_cha') }}</p>
+  <form method="post" id="wording">
+    <input type="hidden" name="_revision" value="{{ revision }}">
+    <div class="editor-controls">
+      <input id="find-copy" type="search" placeholder="{{ c('admin_copy.find_a_phrase_or_page') }}" aria-label="{{ c('admin_copy.search_site_wording') }}">
+      <label><input type="checkbox" id="edited"> {{ c('admin_copy.edited_only') }}</label>
+      <button class="btn gold" id="save-copy">{{ c('admin_copy.save_wording') }}</button>
     </div>
-
+    <div class="editor-meta dim"><span id="results" aria-live="polite"></span><span id="changes" role="status"></span></div>
     {% for title, fields in sections %}
-    <div class="card pad" style="margin-bottom:16px">
-      <h2 class="serif" style="font-size:19px;margin-bottom:16px">{{ title }}</h2>
-      {% for key, label, value, default, widget in fields %}
-      <div class="field">
-        <label class="f">{{ label }}</label>
-        {% if widget == 'area' %}
-        <textarea name="{{ key }}" rows="3">{{ value }}</textarea>
-        {% else %}
-        <input name="{{ key }}" value="{{ value }}">
-        {% endif %}
-        <div class="dim" style="font-size:10.5px;margin-top:4px;letter-spacing:.05em">
-          {{ key }}{% if value != default %} · edited{% endif %}
+    <details class="card copy-section" {% if loop.first %}open{% endif %}>
+      <summary><span>{{ title }}</span><small>{{ fields|length }}</small></summary>
+      {% for key,label,value,default,widget in fields %}
+      <div class="copy-row">
+        <div><label for="{{ key }}">{{ label }}</label>
+          <button type="button" class="restore">{{ c('admin_copy.restore_default') }}</button>
         </div>
+        <textarea id="{{ key }}" name="{{ key }}" rows="{{ 3 if widget=='area' else 1 }}" maxlength="4000" data-original="{{ default }}">{{ value }}</textarea>
+        <div class="dim original" hidden></div>
       </div>
       {% endfor %}
-    </div>
+    </details>
     {% endfor %}
-
-    <div style="display:flex;justify-content:flex-end;margin:4px 0 30px">
-      <button class="btn gold">Save wording</button>
-    </div>
+    <p id="empty-search" hidden>{{ c('admin_copy.no_matching_wording_try_another_phrase_or_') }}</p>
   </form>
 </div>
 {% endblock %}
+{% block scripts %}<script src="/static/wording.js"></script>{% endblock %}

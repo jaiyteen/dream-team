@@ -6,7 +6,7 @@
   const ms = 86400000;
   const today = new Date();
   const clone = id => root.querySelector(id).content.firstElementChild.cloneNode(true);
-  const fields = ['kind', 'title', 'note', 'url'];
+  const fields = ['kind', 'title', 'note', 'url', 'source'];
   const read = day => ({
     question: day.querySelector('.question').value,
     tasks: Array.from(day.querySelectorAll('.assignment'), row =>
@@ -25,14 +25,14 @@
     const kind = row.querySelector('.kind');
     kind.onchange = () => {
       row.querySelector('.title').placeholder = ({
-        prayer: 'Pray for your team · 30 minutes', meditation: 'Meditate on Psalm 1',
-        bible: 'Read Mark 1', audio: 'Listen to the leadership message',
-        book: 'Spiritual Leadership · Chapter 1', activity: 'Encourage a team member'
+        prayer: uiWords.prayerHint, meditation: uiWords.meditationHint,
+        bible: uiWords.bibleHint, audio: uiWords.audioHint,
+        book: uiWords.bookHint, activity: uiWords.activityHint
       })[kind.value];
     };
     kind.onchange();
     const name = row.querySelector('.title');
-    name.oninput = () => name.setCustomValidity(name.value.trim() ? '' : 'Enter an activity title.');
+    name.oninput = () => name.setCustomValidity(name.value.trim() ? '' : uiWords.titleNeeded);
     row.querySelector('.remove').onclick = () => { row.remove(); refresh(); };
     list.append(row);
     refresh();
@@ -50,17 +50,17 @@
       const date = new Date(start.valueAsNumber + i * ms);
       const label = date.toLocaleDateString(undefined, {weekday:'short', month:'short', day:'numeric', timeZone:'UTC'});
       const n = day.querySelector('.activities').children.length;
-      day.querySelector('summary').textContent = 'Day ' + (i + 1) + ' · ' + label + ' · ' + n + (n === 1 ? ' activity' : ' activities');
+      day.querySelector('summary').textContent = uiWords.day + ' ' + (i + 1) + ' · ' + label + ' · ' + n + (n === 1 ? ' ' + uiWords.single : ' ' + uiWords.plural);
       day.querySelector('.add').disabled = n >= 20;
     });
   }
 
   function resize() {
     const n = count();
-    end.setCustomValidity(n >= 1 && n <= 366 ? '' : 'Choose a range of 1 to 366 days.');
+    end.setCustomValidity(n >= 1 && n <= 366 ? '' : uiWords.dateRange);
     if (!end.validity.valid) return;
     const removed = Array.from(days.children).slice(n);
-    if (removed.some(day => filled(read(day))) && !confirm('Remove the activities and questions beyond the new end date?')) {
+    if (removed.some(day => filled(read(day))) && !confirm(uiWords.shortenPlan)) {
       end.valueAsNumber = start.valueAsNumber + (days.children.length - 1) * ms;
       refresh();
       return;
@@ -73,7 +73,7 @@
       const copy = day.querySelector('.copy');
       if (day.open) copy.remove();
       copy.onclick = () => {
-        if (!filled(read(day)) || confirm('Replace this day with the previous day?')) {
+        if (!filled(read(day)) || confirm(uiWords.replaceDay)) {
           populate(day, read(day.previousElementSibling));
         }
       };
@@ -91,6 +91,18 @@
   end.onchange = resize;
   if (end.value) resize();
   else start.onchange();
+
+  const copyData = document.querySelector('#duplicate-data');
+  if (copyData) {
+    const draft = JSON.parse(copyData.textContent);
+    for (const key of ['title','subtitle','description','season_label']) {
+      form.elements[key].value = draft.plan[key] || '';
+    }
+    form.elements.title.value += ' ' + uiWords.copy;
+    end.valueAsNumber = start.valueAsNumber + (draft.days.length - 1) * ms;
+    resize();
+    draft.days.forEach((data, i) => populate(days.children[i], data));
+  }
 
   form.addEventListener('invalid', e => {
     const day = e.target.closest('details');

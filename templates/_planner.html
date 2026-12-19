@@ -12,8 +12,8 @@
     #planner button:disabled {opacity:.6;cursor:not-allowed}
   </style>
   <input type="hidden" name="schedule">
-  <h3 class="serif" style="margin-top:16px">Daily schedule</h3>
-  <p class="dim">Add activities or leave a rest day. Each day includes a review. You can customize the question below.</p>
+  <h3 class="serif" style="margin-top:16px">{{ c('planner.daily_schedule') }}</h3>
+  <p class="dim">{{ c('planner.add_activities_or_leave_a_rest_day_each_da') }}</p>
   <div id="days"></div>
   <template id="day-template">
     <details>
@@ -21,11 +21,11 @@
       <div class="day-body">
         <div class="activities"></div>
         <div class="actions">
-          <button type="button" class="btn sm ghost add">+ Add activity</button>
-          <button type="button" class="btn sm ghost copy">Copy previous day</button>
+          <button type="button" class="btn sm ghost add">{{ c('planner.add_activity') }}</button>
+          <button type="button" class="btn sm ghost copy">{{ c('planner.copy_previous_day') }}</button>
         </div>
-        <label class="f">Review question
-          <input maxlength="500" class="question" placeholder="What did you learn and how will you apply it?">
+        <label class="f">{{ c('planner.review_question') }}
+          <input maxlength="500" class="question" placeholder="{{ c('planner.what_did_you_learn_and_how_will_you_apply_') }}">
         </label>
       </div>
     </details>
@@ -33,16 +33,17 @@
   <template id="task-template">
     <div class="assignment">
       <div class="actions">
-        <select aria-label="Activity type" class="kind" style="width:auto">
-          {% for k, meta in kinds.items() %}<option value="{{ k }}">{{ meta.icon }} {{ meta.label }}</option>{% endfor %}
+        <select aria-label="{{ c('planner.activity_type') }}" class="kind" style="width:auto">
+          {% for k, meta in kinds.items() %}<option value="{{ k }}">{{ meta.icon }} {{ c('kinds.' ~ k) }}</option>{% endfor %}
         </select>
-        <button type="button" class="btn ghost sm remove">Remove</button>
+        <button type="button" class="btn ghost sm remove">{{ c('planner.remove') }}</button>
       </div>
       <div class="row two">
-        <input aria-label="Activity title" class="title" required maxlength="200" placeholder="Spiritual Leadership · Chapter 1">
-        <input aria-label="Resource link" class="url" type="url" pattern="https?://.+" maxlength="2048" placeholder="Resource link (optional)">
+        <input aria-label="{{ c('planner.activity_title') }}" class="title" required maxlength="200" placeholder="{{ c('planner.spiritual_leadership_chapter_1') }}">
+        <input aria-label="{{ c('planner.resource_link') }}" class="url" type="url" pattern="https?://.+" maxlength="2048" placeholder="{{ c('planner.resource_link_optional') }}">
       </div>
-      <textarea aria-label="Instructions" class="note" rows="2" maxlength="1000" placeholder="Instructions, prayer focus or listening notes"></textarea>
+      <input class="source" maxlength="300" aria-label="{{ c('planner.author_or_speaker') }}" placeholder="{{ c('planner.author_or_speaker_optional') }}" style="margin-bottom:10px">
+      <textarea aria-label="{{ c('planner.instructions') }}" class="note" rows="2" maxlength="1000" placeholder="{{ c('planner.instructions_prayer_focus_or_listening_not') }}"></textarea>
     </div>
   </template>
 </section>

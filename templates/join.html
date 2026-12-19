@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}{% if valid %}You're invited · Dream Team{% else %}Invite not valid · Dream Team{% endif %}{% endblock %}
+{% block title %}{% if valid %}{{ c('join.you_re_invited_dream_team') }}{% else %}{{ c('join.invite_not_valid_dream_team') }}{% endif %}{% endblock %}
 {% block body %}
 <div class="wrap" style="padding-top:70px;padding-bottom:60px;max-width:520px">
   <div style="text-align:center;margin-bottom:26px">
@@ -28,7 +28,7 @@
         <input type="hidden" name="invite" value="{{ token }}">
         <div class="field">
           <label class="f">{{ c('join.name_label') }}</label>
-          <input name="name" required placeholder="Grace Adeyemi" autocomplete="name">
+          <input name="name" required placeholder="{{ c('join.grace_adeyemi') }}" autocomplete="name">
         </div>
         <div class="field">
           <label class="f">{{ c('join.email_label') }}</label>
@@ -40,15 +40,15 @@
           <label class="f">{{ c('join.pw_label') }}</label>
           <div class="pw">
             <input type="password" name="password" required minlength="6"
-                   placeholder="At least 6 characters" autocomplete="new-password">
-            <button type="button" class="pw-btn">Show</button>
+                   placeholder="{{ c('join.at_least_6_characters') }}" autocomplete="new-password">
+            <button type="button" class="pw-btn">{{ c('controls.show') }}</button>
           </div>
         </div>
         <button class="btn gold" style="width:100%;margin-top:6px">{{ c('join.btn') }}</button>
       </form>
     </div>
     <p style="text-align:center;font-size:12px;color:#55657d;margin-top:18px">
-      {{ c('join.claimed') }} <a href="{{ url_for('landing') }}" style="color:var(--gold)">Log in</a>
+      {{ c('join.claimed') }} <a href="{{ url_for('landing') }}" style="color:var(--gold)">{{ c('join.log_in') }}</a>
     </p>
   {% endif %}
 </div>

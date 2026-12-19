@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="290" viewBox="0 0 720 290" fill="none">
+ <defs>
+  <linearGradient id="sun" x2="0" y2="1"><stop stop-color="#ffe3ac"/><stop offset="1" stop-color="#ef7d68"/></linearGradient>
+  <radialGradient id="light"><stop stop-color="#ec9377" stop-opacity=".38"/><stop offset="1" stop-color="#ec9377" stop-opacity="0"/></radialGradient>
+  <path id="ridge" d="M0 226 Q140 130 260 202 T533 209 Q650 130 750 160"/>
+ </defs>
+ <circle cx="500" cy="154" r="260" fill="url(#light)"/>
+ <g stroke="#f7c698" stroke-opacity=".24"><circle cx="500" cy="154" r="107"/><circle cx="500" cy="154" r="132"/><circle cx="500" cy="154" r="159"/></g>
+ <circle cx="500" cy="154" r="82" fill="url(#sun)"/>
+ <path d="M0 193Q120 210 246 142T526 168Q610 110 720 97V290H0" fill="#82566a"/>
+ <path d="M0 140Q150 108 298 171T543 175Q635 123 720 139V290H0" fill="#504464"/>
+ <path d="M0 234Q170 135 300 194T570 186Q635 164 720 192V290H0" fill="#313657"/>
+ <path d="M0 220Q250 167 382 228T720 208V290H0" fill="#1a253e"/>
+ <g stroke="#eaa77d" opacity=".35"><use href="#ridge"/><use href="#ridge" y="9"/><use href="#ridge" y="18"/><use href="#ridge" y="27"/><use href="#ridge" y="36"/><use href="#ridge" y="45"/><use href="#ridge" y="54"/><use href="#ridge" y="63"/></g>
+ <path stroke="#fff0cf" stroke-width="2" stroke-linecap="round" d="M345 76q10 0 15 8 6-10 16-10m-60 19q8 0 12 6 5-8 13-8m259-45q8 0 12 6 5-8 13-8"/>
+</svg>

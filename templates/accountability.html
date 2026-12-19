@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}{{ c('accountability.accountability_dream_team') }}{% endblock %}
+{% block body %}
+<div class="wrap growth">
+  <a class="btn ghost sm" href="{{ url_for('admin_home') }}">{{ c('accountability.admin') }}</a>
+  <h1 class="serif page-h">{{ c('accountability.accountability_centre') }}</h1>
+  <div class="actions">{% for p in plans %}
+    <a class="btn sm {{ 'gold' if p.id==plan.id else 'ghost' }}" href="{{ url_for('accountability',plan=p.id) }}">{{ p.title }}</a>
+  {% endfor %}</div>
+  <p class="sub">{{ today }} {{ c('accountability.utc_whatsapp_opens_a_draft_choose_the_reci') }}</p>
+  {% set inactive = rows|selectattr('inactive')|list %}
+  {% if inactive %}<div class="flash warn">{{ c('accountability.inactive_for_two_scheduled_days') }} {% for r in inactive %}{{ r.member.name }}{{ ', ' if not loop.last }}{% endfor %}</div>{% endif %}
+  {% for state in ['Not started','In progress','Completed','Rest day'] %}
+    {% set group = rows|selectattr('state','equalto',state)|list %}
+    {% if group %}
+    <h2 class="serif">{{ status_word(state) }} · {{ group|length }}</h2>
+    {% for r in group %}
+      <div class="card pad line">
+        <a href="{{ url_for('admin_member',user_id=r.member.id) }}">{{ r.member.name }} →</a>
+        {% if r.current %}
+        <span>{{ r.current.done }}/{{ r.current.total }} {{ c('accountability.tasks_review') }} {{ c('controls.submitted') if r.current.submitted else c('controls.pending') }}</span>
+        {% endif %}
+        <span class="pill">{{ r.streak }} {{ c('accountability.on_time_in_a_row') }}</span>
+        {% if r.reminder %}<a class="btn ghost sm" href="{{ r.reminder }}" rel="noreferrer" target="_blank">{{ c('accountability.whatsapp_reminder') }}</a>{% endif %}
+      </div>
+    {% endfor %}
+    {% endif %}
+  {% endfor %}
+  <h2 class="serif">{{ c('accountability.weekly_report') }}</h2>
+  <p class="dim">{{ since }} — {{ today }} {{ c('accountability.scheduled_days_only') }}</p>
+  {% for r in rows %}
+  <details class="card pad">
+    <summary>{{ r.member.name }} · {{ r.timely+r.late }}/{{ r.week|length }} {{ c('accountability.complete') }} {{ r.late }} {{ c('accountability.late') }} {{ r.reviews }} {{ c('accountability.reflections') }}</summary>
+    {% for day in r.week %}<div class="line">{{ day.due }} {{ c('accountability.day') }} {{ day.day }} <b>{{ status_word(day.status) }}</b> {{ day.done }}/{{ day.total }} {{ c('controls.activities') }}</div>{% endfor %}
+  </details>
+  {% else %}<p>{{ c('accountability.no_assigned_leaders_on_a_published_plan_ye') }}</p>{% endfor %}
+</div>
+{% endblock %}

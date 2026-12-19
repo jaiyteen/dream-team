@@ -213,3 +213,56 @@ The new schedule stays in your browser until you create it. Reloading drops edit
 Manual plans support 1–366 days and up to 20 activities per day.
 
 Run `python -m unittest test_planner` for schedule validation tests.
+
+## Running the team
+
+- **Admin → New plan** publishes on the selected start date at 00:00 UTC. Use
+  **Duplicate** to edit a new copy. Pick new dates and recipients. No previous
+  reviews, feedback, progress or assignments are copied. New registrations
+  join the current active plan and upcoming active plans. Existing members
+  must be assigned when creating the plan or through Manage.
+- **Admin → Accountability centre** shows today's groups and the rolling
+  seven-day report by plan. Click a name to read reflections and leave
+  feedback. WhatsApp opens a draft for manual recipient selection and sending.
+- **Today** counts each task and the three-part review as one step each.
+  A scheduled day needs a task or custom question. Rest days do not interrupt
+  an on-time streak. Late work counts toward progress. History begins on the
+  member's assignment date. Use **Catch up & history** for earlier work.
+  End dates stop new daily work. Archiving also closes catch-up.
+- **Journal** includes daily answers, weekly entries and private owner feedback.
+  **Tools** includes private goals, announcements, HTTPS links to hosted
+  resources and a 30/60-minute prayer timer. The timer stores its deadline
+  locally on the device. It does not send notifications or check off tasks.
+- On HTTPS, install from **Tools** on supported browsers or use Add to Home
+  Screen. The app needs an internet connection. Private pages are not cached
+  by the service worker.
+
+### Before inviting real members
+
+Set DEMO_LOGIN=0 and SEED=0 in production, set a random SECRET_KEY, and
+verify the owner can sign in with a unique password. Changing OWNER_PASSWORD
+does not reset an existing account. Disable any existing demo accounts.
+Keep hosted resource permissions appropriate for the audience. The application
+adds its new PostgreSQL tables and columns on startup.
+
+Run `python -m unittest` with TEST_DATABASE_URL pointing at a disposable local
+PostgreSQL database for the full suite. The integration test creates and
+removes its own schema. Without this variable the database test is skipped.
+
+## Editing the site
+
+Use **Admin → Site wording** to search by page, original phrase or current
+wording. Open a group, change the text and save. **Edited only** filters to
+customizations. **Restore default** takes effect after saving. Keep any
+placeholders such as `{day}`, `{name}` and `{remaining}` in the new wording.
+Edits apply globally. Only fields marked for basic formatting accept simple
+tags such as b, em and code. Other input displays as plain text.
+
+Use **Admin → Manage → Edit plan wording and daily questions** for a specific
+plan. Expand **Edit activity** to correct an activity without replacing the
+item or its completion records. Changes to prompts also appear alongside
+past answers. Edit announcements and resource links under **Tools**.
+Member answers and private goals are separate from the wording editor.
+
+The original copy catalogue lives in app.py. Additional labels and browser
+messages live in wording.py. Keep database keys stable when updating defaults.

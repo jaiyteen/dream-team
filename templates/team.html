@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}The Board · Dream Team{% endblock %}
+{% block title %}{{ c('team.the_board_dream_team') }}{% endblock %}
 {% block body %}
 <div class="wrap" style="padding-top:34px">
 
@@ -7,14 +7,14 @@
   <div class="card empty">
     <div class="big">🌱</div>
     <h2 class="serif" style="font-size:23px;color:var(--text)">{{ c('board.empty_h') }}</h2>
-    <p class="sub" style="max-width:44ch;margin:10px auto 0"{{ c('board.empty_p') }}</p>
+    <p class="sub" style="max-width:44ch;margin:10px auto 0">{{ c('board.empty_p') }}</p>
   </div>
 {% else %}
 
   <div class="eyebrow">{{ c('board.eyebrow') }}</div>
   <h1 class="serif page-h">{{ c('board.h') }}</h1>
   <p class="sub" style="max-width:58ch;margin-bottom:28px">
-    {{ c('board.sub') }}
+    {{ c('board.sub') if user.role=='admin' else c('team.celebrate_team_check_ins_together_your_ind') }}
   </p>
 
   <!-- ══ TODAY ══ -->
@@ -40,6 +40,14 @@
       </div>
     </div>
 
+    {% if user.role != 'admin' %}
+  </div>
+  <div class="card pad" style="margin-top:18px">
+    <div class="eyebrow">{{ c('team.your_streak') }}</div>
+    <h2 class="serif" style="margin:12px 0">{{ streak }} {{ c('team.scheduled_day') if streak==1 else c('team.scheduled_days') }} {{ c('team.on_time') }}</h2>
+    <a class="btn ghost sm" href="{{ url_for('history') }}">{{ c('team.my_history') }}</a>
+  </div>
+    {% else %}
     <!-- who has / hasn't -->
     <div class="tc-strip">
       <div class="tc-col">
@@ -100,7 +108,7 @@
         <div class="kc">{{ b.by_kind.get('activity',{}).get('done',0) }}/{{ b.by_kind.get('activity',{}).get('total',0) }}</div>
 
         <div class="streak">
-          {% if b.streak %}<b>{{ b.streak }}</b><span>{{ c('board.day') }}{{ '' if b.streak==1 else 's' }}</span>
+          {% if b.streak %}<b>{{ b.streak }}</b><span>{{ c('board.day') if b.streak==1 else c('team.days_plural') }}</span>
           {% else %}<span class="dim">—</span>{% endif %}
         </div>
 
@@ -118,7 +126,7 @@
   <div class="foot-grid">
     <div class="card pad">
       <h3 style="font-size:15px;margin-bottom:8px">{{ c('board.rank_h') }}</h3>
-      <p class="dim" style="font-size:12.5px;line-height:1.7;margin:0">{{ c('board.rank_p')|safe }}</p>
+      <p class="dim" style="font-size:12.5px;line-height:1.7;margin:0">{{ formatted_copy('board.rank_p') }}</p>
     </div>
     <div class="card pad">
       <h3 style="font-size:15px;margin-bottom:8px">{{ c('board.vis_h') }}</h3>
@@ -126,12 +134,13 @@
         {% if my_opt_in %}{{ c('board.vis_on') }}{% else %}{{ c('board.vis_off') }}{% endif %}
       </p>
       <form method="post" action="{{ url_for('leaderboard_visibility') }}">
-        <input type="hidden" name="opt_in" value="{{ '0' if my_opt_in else '1' }}">
+        <input type="hidden" name="opt_in" value="{{ c('team.0') if my_opt_in else c('team.1') }}">
         <button class="btn ghost sm">{{ c('board.hide_btn') if my_opt_in else c('board.show_btn') }}</button>
       </form>
     </div>
   </div>
 
+    {% endif %}
 {% endif %}
 </div>
 

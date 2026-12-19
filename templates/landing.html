@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Dream Team · Growth Plan{% endblock %}
+{% block title %}{{ c('landing.dream_team_growth_plan') }}{% endblock %}
 {% block body %}
 
 <!-- ── HERO ─────────────────────────────────── -->
@@ -11,7 +11,7 @@
     <div class="hero-copy">
       <div class="eyebrow">{{ c('landing.eyebrow') }}</div>
       <h1 class="serif hero-h">{{ c('landing.title1') }}<br><em>{{ c('landing.title2') }}</em></h1>
-      <div class="hero-pair">💙🍁 <span>{{ c('landing.pair') }}</span></div>
+      <div class="hero-pair"><img width="32" height="32" alt="" src="/static/mark.svg"> <span>{{ c('landing.pair') }}</span></div>
       <p class="hero-p">{{ c('landing.hero_p') }}</p>
 
       <div class="chips">
@@ -29,7 +29,7 @@
           <a class="btn ghost sm" href="{{ url_for('demo_login', role='member') }}">{{ c('landing.demo_member') }}</a>
         </div>
         <div class="demo-pw" style="margin-top:13px">
-          {{ c('landing.demo_pw')|safe }}
+          {{ formatted_copy('landing.demo_pw') }}
         </div>
       </div>
       {% endif %}
@@ -42,26 +42,26 @@
           <h2 class="serif" style="font-size:23px;margin-bottom:5px">{{ c('landing.login_h') }}</h2>
           <p class="sub" style="font-size:13.5px;margin:0 0 22px">{{ c('landing.login_sub') }}</p>
           <form method="post" action="{{ url_for('login') }}">
-            <div class="field"><label class="f">Email</label><input type="email" name="email" required placeholder="you@team.com" autocomplete="email"></div>
-            <div class="field"><label class="f">Password</label><div class="pw"><input type="password" name="password" required placeholder="••••••••" autocomplete="current-password"><button type="button" class="pw-btn">Show</button></div></div>
+            <div class="field"><label class="f">{{ c('landing.email') }}</label><input type="email" name="email" required placeholder="{{ c('landing.you_team_com') }}" autocomplete="email"></div>
+            <div class="field"><label class="f">{{ c('landing.password') }}</label><div class="pw"><input type="password" name="password" required placeholder="••••••••" autocomplete="current-password"><button type="button" class="pw-btn">{{ c('controls.show') }}</button></div></div>
             <button class="btn gold" style="width:100%">{{ c('landing.login_btn') }}</button>
           </form>
           <p style="text-align:center;margin:11px 0 0;font-size:12.5px">
             <a href="{{ url_for('forgot') }}" style="color:var(--muted)">{{ c('landing.forgot') }}</a>
           </p>
-          <p class="auth-alt" style="color:#7f92ad">{{ c('landing.login_note')|safe }}</p>
+          <p class="auth-alt" style="color:#7f92ad">{{ formatted_copy('landing.login_note') }}</p>
         </div>
 
         <div id="pane-register" style="display:none">
           <h2 class="serif" style="font-size:23px;margin-bottom:5px">{{ c('landing.reg_h') }}</h2>
-          <p class="sub" style="font-size:13.5px;margin:0 0 22px"{{ c('landing.reg_sub') }}</p>
+          <p class="sub" style="font-size:13.5px;margin:0 0 22px">{{ c('landing.reg_sub') }}</p>
           <form method="post" action="{{ url_for('register') }}">
-            <div class="field"><label class="f">Full name</label><input name="name" required placeholder="Grace Adeyemi" autocomplete="name"></div>
-            <div class="field"><label class="f">Email</label><input type="email" name="email" required placeholder="you@team.com" autocomplete="email"></div>
-            <div class="field"><label class="f">Password</label><div class="pw"><input type="password" name="password" required minlength="6" placeholder="At least 6 characters" autocomplete="new-password"><button type="button" class="pw-btn">Show</button></div></div>
+            <div class="field"><label class="f">{{ c('landing.full_name') }}</label><input name="name" required placeholder="{{ c('landing.grace_adeyemi') }}" autocomplete="name"></div>
+            <div class="field"><label class="f">{{ c('landing.email') }}</label><input type="email" name="email" required placeholder="{{ c('landing.you_team_com') }}" autocomplete="email"></div>
+            <div class="field"><label class="f">{{ c('landing.password') }}</label><div class="pw"><input type="password" name="password" required minlength="6" placeholder="{{ c('landing.at_least_6_characters') }}" autocomplete="new-password"><button type="button" class="pw-btn">{{ c('controls.show') }}</button></div></div>
             <button class="btn gold" style="width:100%">{{ c('landing.reg_btn') }}</button>
           </form>
-          <p class="auth-alt">{{ c('landing.reg_alt') }} <a href="#" onclick="switchPane('login');return false">Log in</a></p>
+          <p class="auth-alt">{{ c('landing.reg_alt') }} <a href="#" onclick="switchPane('login');return false">{{ c('landing.log_in') }}</a></p>
         </div>
       </div>
       <div class="auth-note">{{ c('landing.auth_note') }}</div>

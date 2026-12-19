@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Reset password · The Dream Team{% endblock %}
+{% block title %}{{ c('reset.reset_password_the_dream_team') }}{% endblock %}
 {% block body %}
   <div class="wrap" style="padding:52px 18px 64px">
     <div class="panel" style="max-width:480px;margin:0 auto;padding:30px">
@@ -13,16 +13,16 @@
             <label class="f">{{ c('reset.pw_label') }}</label>
             <div class="pw">
               <input type="password" name="password" required minlength="6"
-                     placeholder="At least 6 characters" autocomplete="new-password">
-              <button type="button" class="pw-btn">Show</button>
+                     placeholder="{{ c('reset.at_least_6_characters') }}" autocomplete="new-password">
+              <button type="button" class="pw-btn">{{ c('controls.show') }}</button>
             </div>
           </div>
           <div class="field">
             <label class="f">{{ c('reset.pw2_label') }}</label>
             <div class="pw">
               <input type="password" name="password2" required minlength="6"
-                     placeholder="Type it again" autocomplete="new-password">
-              <button type="button" class="pw-btn">Show</button>
+                     placeholder="{{ c('reset.type_it_again') }}" autocomplete="new-password">
+              <button type="button" class="pw-btn">{{ c('controls.show') }}</button>
             </div>
           </div>
           <button class="btn gold" style="width:100%">{{ c('reset.btn') }}</button>

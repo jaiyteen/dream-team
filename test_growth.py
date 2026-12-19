@@ -1,0 +1,129 @@
+"""Use a disposable PostgreSQL database in TEST_DATABASE_URL for the route tests."""
+import json
+import os
+import secrets
+import unittest
+from datetime import date, timedelta
+from unittest.mock import patch
+from urllib.parse import parse_qs, urlsplit
+
+from growth import completion, on_time_streak
+
+
+class CalendarTests(unittest.TestCase):
+    def test_status_and_streak(self):
+        today = date.today()
+        yesterday = today - timedelta(days=1)
+        row = dict(due=yesterday, submitted=None, total=2, done=2, last_tick=yesterday)
+        self.assertEqual(completion(row, today), "Missed")
+        row["submitted"] = today
+        self.assertEqual(completion(row, today), "Late")
+        row["submitted"] = yesterday
+        self.assertEqual(completion(row, today), "On time")
+        rows = [dict(due=today, status="Pending"), dict(due=yesterday, status="On time"),
+                dict(due=yesterday-timedelta(days=2), status="Late")]
+        self.assertEqual(on_time_streak(rows, today), 1)
+
+
+@unittest.skipUnless(os.getenv("TEST_DATABASE_URL"), "Requires a disposable PostgreSQL database")
+class GrowthFlow(unittest.TestCase):
+    def setUp(self):
+        import psycopg
+        from psycopg.conninfo import make_conninfo
+        from psycopg import sql
+        schema = "growth_" + secrets.token_hex(8)
+        self.db = psycopg.connect(os.environ["TEST_DATABASE_URL"], autocommit=True)
+        self.addCleanup(self.db.close)
+        name = sql.Identifier(schema)
+        self.db.execute(sql.SQL("CREATE SCHEMA {}").format(name))
+        self.addCleanup(self.db.execute, sql.SQL("DROP SCHEMA {} CASCADE").format(name))
+        self.db.execute(sql.SQL("SET search_path TO {}").format(name))
+        url = make_conninfo(os.environ["TEST_DATABASE_URL"], options="-c search_path="+schema)
+        env = patch.dict(os.environ, DATABASE_URL=url, SEED="0", DEMO_LOGIN="0")
+        env.start()
+        self.addCleanup(env.stop)
+        import app
+        self.assertEqual(app.DATABASE_URL, url)
+        self.assertIsNone(app.BOOT_ERROR)
+        self.owner = app.app.test_client()
+        self.member = app.app.test_client()
+        self.other = app.app.test_client()
+        with self.owner.session_transaction() as session:
+            session["user_id"] = 1
+
+    def test_launch(self):
+        db = self.db
+        today = date.today()
+        task = dict(kind="prayer", title="Pray for 30 minutes", url="", note="")
+        day = dict(question="What changed?", tasks=[task])
+        for name, start in [("Current",today-timedelta(days=2)),("Future",today+timedelta(days=4))]:
+            result = self.owner.post("/admin/plans/new", data=dict(
+                title=name, start_date=start.isoformat(), end_date=(start+timedelta(days=3)).isoformat(),
+                schedule=json.dumps([day]*4)))
+            self.assertEqual(result.status_code, 302)
+        for client, name in [(self.member,"Grace"), (self.other,"Ruth")]:
+            email = name.lower()+"@example.org"
+            self.owner.post("/admin/invites", data={"email":email})
+            token = db.execute("SELECT token FROM invites WHERE email=%s",(email,)).fetchone()[0]
+            self.assertEqual(client.get("/join/"+token).status_code,200)
+            client.post("/register",data=dict(name=name,email=email,invite=token,password="test-only"))
+            self.assertEqual(client.get("/join/"+token).status_code,410)
+            self.assertIn(b"Current",client.get("/dashboard").data)
+            for path in ("/dashboard","/review","/history","/plan","/team"):
+                self.assertNotIn(b"Future",client.get(path).data)
+        self.assertEqual(self.member.post("/toggle",json={"item_id":1}).status_code,403)
+        db.execute("UPDATE assignments SET assigned_at=(current_date-2)::text WHERE user_id=2")
+        report = self.owner.get("/admin/accountability").data
+        self.assertIn(b"Inactive",report)
+        self.assertIn(b"wa.me",report)
+        self.assertIn(b"Missed",self.member.get("/history").data)
+        self.assertEqual(self.member.post("/toggle",json={"item_id":5}).status_code,403)
+        self.assertEqual(self.member.post("/toggle",json={"item_id":4}).status_code,403)
+        self.assertEqual(self.member.post("/toggle",json={"item_id":1}).status_code,200)
+        data = dict(plan_id=1, wins="Private revelation", challenges="Time")
+        self.member.post("/day/1/review",data=data)
+        self.assertEqual(db.execute("SELECT count(*) FROM reviews").fetchone()[0],0)
+        data["application"]="Listen"
+        for _ in range(2):
+            self.member.post("/day/1/review",data=data)
+        self.assertEqual(db.execute("SELECT count(*) FROM reviews").fetchone()[0],1)
+        self.assertIn(b"Late",self.member.get("/history").data)
+        self.assertIn(b"Late",self.owner.get("/admin/accountability").data)
+        self.owner.post("/admin/feedback/1",data={"feedback":"Keep going"})
+        self.other.post("/admin/feedback/1",data={"feedback":"Bad"})
+        self.assertIn(b"Keep going",self.member.get("/review").data)
+        self.assertNotIn(b"Keep going",self.other.get("/review").data)
+        self.assertNotIn(b"Grace",self.other.get("/team").data)
+        self.assertEqual(self.member.post("/growth",data=dict(action="announcement",text="No")).status_code,403)
+        self.owner.post("/growth",data=dict(action="announcement",text="Team update"))
+        self.assertIn(b"Team update",self.other.get("/dashboard").data)
+        self.owner.post("/growth",data=dict(action="resource",text="Sermon",url="https://example.org"))
+        self.assertIn(b"Sermon",self.other.get("/growth").data)
+        self.member.post("/growth",data=dict(action="goal",text="My secret goal"))
+        self.assertNotIn(b"My secret goal",self.other.get("/growth").data)
+        recovery = self.owner.post("/admin/members/2/reset-password")
+        token = parse_qs(urlsplit(recovery.location).query)["reset"][0]
+        self.member.get("/logout")
+        self.assertEqual(self.member.get("/reset/"+token).status_code,200)
+        self.member.post("/reset/"+token,data=dict(password="test-new",password2="test-new"))
+        self.assertEqual(self.member.get("/reset/"+token).status_code,410)
+        self.member.post("/login",data=dict(email="grace@example.org",password="test-new"))
+        self.assertIn(b"Private revelation",self.member.get("/review").data)
+        # Site wording and plan content are independent of submitted member answers.
+        key = "dashboard.what_did_you_learn_today"
+        self.assertEqual(self.member.post("/admin/copy", data={key:"Changed"}).status_code,302)
+        self.assertNotIn(b"Changed", self.member.get("/dashboard").data)
+        self.assertIn(key.encode(), self.owner.get("/admin/copy").data)
+        self.owner.post("/admin/copy", data={key:"New <question>", "landing.login_note":"<img src=x>"})
+        self.assertIn(b"New &lt;question&gt;",self.member.get("/dashboard").data)
+        self.assertNotIn(b"<img src=x>",self.owner.application.test_client().get("/").data)
+        self.owner.post("/admin/copy", data={key:"What did you learn today?"})
+        self.assertIsNone(db.execute("SELECT key FROM copy WHERE key=%s",(key,)).fetchone())
+        self.owner.post("/admin/plans/1/wording", data={"title":"Revised","prompt_3":"Reflect on this"})
+        self.owner.post("/admin/plans/1/wording", data={"title":"New activity","item":3})
+        page = self.member.get("/dashboard").data
+        for phrase in (b"Reflect on this", b"New activity", b"Revised"):
+            self.assertIn(phrase,page)
+        self.assertIn(b"Private revelation",self.member.get("/review").data)
+        db.execute("UPDATE plans SET start_date=current_date::text WHERE id=2")
+        self.assertIn(b"Future",self.member.get("/dashboard").data)

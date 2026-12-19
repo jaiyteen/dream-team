@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}My Growth Plan · Inner Circle{% endblock %}
+{% block title %}{{ c('plan.my_growth_plan_inner_circle') }}{% endblock %}
 {% block body %}
 <div class="wrap" style="padding-top:34px">
 
@@ -76,7 +76,7 @@
         <div class="ph-kind">
           <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px">
             <div style="font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.11em;font-weight:700">
-              {{ meta.icon }} {{ meta.label }}
+              {{ meta.icon }} {{ c('kinds.' ~ k) }}
             </div>
             <div style="font-size:12.5px;color:var(--text-soft);font-weight:600">
               <span class="kdone" data-kind="{{ k }}">{{ d.done }}</span><span class="dim">/{{ d.total }}</span>
@@ -103,19 +103,20 @@
     <div class="week">
       <div class="week-h">
         <span class="n">{{ c('plan.week') }} {{ week }}</span>
+        {% if week in available %}<a class="btn ghost sm" href="{{ url_for('dashboard',plan=plan.id,day=week) }}">{{ c('plan.open_day') }}</a>{% endif %}
         <span class="ln"></span>
         {% set wd = items | selectattr('done') | list | length %}
         <span class="n" style="color:var(--gold)">{{ wd }} / {{ items|length }}</span>
       </div>
       {% for it in items %}
         <div class="item {{ 'done' if it['done'] }}" id="item-{{ it['id'] }}">
-          <button class="tick {{ 'on' if it['done'] }}" data-id="{{ it['id'] }}" aria-label="toggle completion">
+          <button {% if week not in available %}disabled title="{{ c('plan.outside_your_available_days') }}" style="opacity:.35;cursor:default"{% endif %} class="tick {{ 'on' if it['done'] }}" data-id="{{ it['id'] }}" aria-label="{{ c('plan.toggle_completion') }}">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
           </button>
           <div class="body">
             <div style="display:flex;gap:9px;align-items:center;flex-wrap:wrap">
               <span class="t">{{ it['title'] }}</span>
-              <span class="kind">{{ kinds[it['kind']].icon }} {{ kinds[it['kind']].label }}</span>
+              <span class="kind">{{ kinds[it['kind']].icon }} {{ c('kinds.' ~ it.kind) }}</span>
             </div>
             {% if it['source'] %}<div class="meta">{{ it['source'] }}</div>{% endif %}
             {% if it['note'] %}<div class="note">{{ it['note'] }}</div>{% endif %}
@@ -171,7 +172,7 @@
     btn.addEventListener('click', function(){
       var id = btn.dataset.id;
       btn.disabled = true;
-      fetch('/toggle', {
+      fetch({{ url_for('toggle')|tojson }}, {
         method:'POST', headers:{'Content-Type':'application/json'},
         body: JSON.stringify({item_id:id})
       })
@@ -202,7 +203,7 @@
         }
         lastPct = data.plan_pct;
       })
-      .catch(function(){ window.toast('Could not save that tick — try again.', 'error'); })
+      .catch(function(){ window.toast(uiWords.failure, 'error'); })
       .finally(function(){ btn.disabled = false; });
     });
   });
