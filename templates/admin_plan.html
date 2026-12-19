@@ -85,6 +85,11 @@
     <!-- roster -->
     <div>
       <div class="card pad" style="margin-top:26px">
+        {% if questions %}
+        <h2 class="serif">Daily reviews</h2>
+        {% for q in questions %}<p style="margin:12px 0"><b>Day {{ q.day }}</b> · {{ q.question }}</p>{% endfor %}
+        <hr style="border:0;border-top:1px solid var(--line);margin:22px 0">
+        {% endif %}
         <h2 class="serif" style="font-size:19px;margin-bottom:16px">Who's on this plan</h2>
         <form method="post" action="{{ url_for('assign_members', plan_id=plan['id']) }}">
           {% set assigned_ids = assigned|map(attribute='id')|list %}

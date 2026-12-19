@@ -201,3 +201,15 @@ Every query filters by the acting user; admin routes are role-gated, and
 | `/team` | The Board — standings, streaks, who logged today |
 | `/review` | All your reviews |
 | `/admin` | Plan owner: create plans, add items, assign members |
+
+## Daily growth plans
+
+In **Admin → New plan**, choose a date range (seven days by default). Open each
+day to add activities, links, durations in titles or instructions, and a review
+question. Copy the previous day to keep recurring activities and change chapters.
+A blank day is a rest day. Select members and click **Create plan** to save.
+The new schedule stays in your browser until you create it. Reloading drops edits.
+
+Manual plans support 1–366 days and up to 20 activities per day.
+
+Run `python -m unittest test_planner` for schedule validation tests.

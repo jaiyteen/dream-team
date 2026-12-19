@@ -145,8 +145,9 @@
             <span class="dim" style="font-size:11px">{{ r['on_day'] }}{% if r['day'] %} · day {{ r['day'] }}{% endif %}</span>
             {% if r['rating'] %}<span style="color:var(--gold);font-size:11px">{{ '★' * r['rating'] }}</span>{% endif %}
           </div>
-          {% if r['wins'] %}<div class="rev-t">{{ r['wins'][:120] }}{% if r['wins']|length > 120 %}…{% endif %}</div>{% endif %}
-          {% if r['challenges'] %}<div class="rev-c">{{ r['challenges'][:100] }}{% if r['challenges']|length > 100 %}…{% endif %}</div>{% endif %}
+          {% if r.question %}<div class="dim">{{ r.question }}</div>{% endif %}
+          {% if r.wins %}<div class="rev-t">{{ r.wins }}</div>{% endif %}
+          {% if r.challenges %}<div class="rev-c">{{ r.challenges }}</div>{% endif %}
         </div>
       {% else %}
         <div class="empty" style="padding:26px"><p class="sub" style="margin:0;font-size:13px">No reviews written yet.</p></div>

@@ -16,7 +16,7 @@
 
   <div style="display:flex;justify-content:space-between;align-items:center;margin:36px 0 14px">
     <h2 class="serif" style="font-size:22px">Plans</h2>
-    <div style="display:flex;gap:9px">
+    <div style="display:flex;gap:9px;flex-wrap:wrap">
       <a class="btn sm ghost" href="{{ url_for('admin_copy') }}">Site wording →</a>
       <a class="btn sm ghost" href="{{ url_for('admin_insights') }}">Insights →</a>
       <button class="btn sm gold" onclick="document.getElementById('newplan').style.display='block';this.style.display='none'">+ New plan</button>
@@ -34,8 +34,9 @@
       <div class="field"><label class="f">Description</label><textarea name="description" rows="2" placeholder="What is this plan about?"></textarea></div>
       <div class="row two">
         <div class="field"><label class="f">Start date</label><input type="date" name="start_date"></div>
-        <div class="field"><label class="f">End date (ends the plan)</label><input type="date" name="end_date"></div>
+        <div class="field"><label class="f">Last day</label><input type="date" name="end_date"></div>
       </div>
+      {% include '_planner.html' %}
       <div class="field">
         <label class="f">Assign to</label>
         <div style="display:flex;flex-wrap:wrap;gap:16px;padding:8px 0">

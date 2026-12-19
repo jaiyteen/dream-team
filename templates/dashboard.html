@@ -115,6 +115,7 @@
       {% if d.has_review %}<span class="pill-ok">{{ c('dash.submitted') }}</span>{% endif %}
     </div>
 
+    {% if d.question %}<p style="margin-top:16px;color:var(--gold-lite)">{{ d.question }}</p>{% endif %}
     <form method="post" action="{{ url_for('day_review', day_no=today.day) }}" style="margin-top:18px">
       <input type="hidden" name="plan_id" value="{{ today.plan['id'] }}">
       <div class="row two">
