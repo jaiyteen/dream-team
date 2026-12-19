@@ -6,9 +6,9 @@
 {% if not view %}
   <div class="card empty">
     <div class="big">🌱</div>
-    <h2 class="serif" style="font-size:23px;color:var(--text)">{{ c('plan.empty_h') }}</h2>
+    <h2 class="serif" style="font-size:23px;color:var(--text)">{{ word('plan.empty_h') }}</h2>
     <p class="sub" style="max-width:46ch;margin:10px auto 0">
-      {{ c('plan.empty_p') }}
+      {{ word('plan.empty_p') }}
     </p>
   </div>
 {% else %}
@@ -19,21 +19,21 @@
     <div class="ph-glow"></div>
     <div class="ph-in">
       <div style="flex:1;min-width:280px">
-        <div class="eyebrow">{{ plan['season_label'] or c('plan.eyebrow_fallback') }}</div>
-        <h1 class="serif page-h" style="font-size:clamp(28px,4vw,42px)">{{ plan['title'] }}</h1>
-        {% if plan['subtitle'] %}<div style="color:var(--gold-lite);font-size:14.5px;font-weight:500;margin-top:2px">{{ plan['subtitle'] }}</div>{% endif %}
+        <div class="eyebrow">{{ content_word('plan_label',plan.id,plan.season_label) or word('plan.eyebrow_fallback') }}</div>
+        <h1 class="serif page-h" style="font-size:clamp(28px,4vw,42px)">{{ content_word('plan_title', plan.id, plan['title']) }}</h1>
+        {% if plan['subtitle'] %}<div style="color:var(--gold-lite);font-size:14.5px;font-weight:500;margin-top:2px">{{ content_word('plan_subtitle', plan.id, plan['subtitle']) }}</div>{% endif %}
         {% if plan['description'] %}
-          <p class="sub" style="font-size:14px;margin-top:14px;max-width:56ch">{{ plan['description'] }}</p>
+          <p class="sub" style="font-size:14px;margin-top:14px;max-width:56ch">{{ content_word('plan_description', plan.id, plan['description']) }}</p>
         {% endif %}
         <div class="ph-meta">
-          {% if plan['start_date'] %}<span>🗓️ {{ c('plan.opened') }} {{ plan['start_date'] }}</span>{% endif %}
+          {% if plan['start_date'] %}<span>🗓️ {{ word('plan.opened') }} {{ plan['start_date'] }}</span>{% endif %}
           {% if plan['end_date'] %}
-            <span>🏁 {{ c('plan.closes') }} {{ plan['end_date'] }}
+            <span>🏁 {{ word('plan.closes') }} {{ plan['end_date'] }}
               {% if days_left is not none %}
                 ·
-                {% if days_left > 0 %}<b style="color:var(--gold-lite)">{{ days_left }} {{ c('plan.days_left') }}</b>
-                {% elif days_left == 0 %}<b style="color:var(--gold-lite)">{{ c('plan.closes_today') }}</b>
-                {% else %}<b class="dim">{{ c('plan.ended') }}</b>{% endif %}
+                {% if days_left > 0 %}<b style="color:var(--gold-lite)">{{ days_left }} {{ word('plan.days_left') }}</b>
+                {% elif days_left == 0 %}<b style="color:var(--gold-lite)">{{ word('plan.closes_today') }}</b>
+                {% else %}<b class="dim">{{ word('plan.ended') }}</b>{% endif %}
               {% endif %}
             </span>
           {% endif %}
@@ -59,12 +59,12 @@
           <div style="position:absolute;inset:0;display:grid;place-items:center">
             <div>
               <div id="ring-pct" style="font-size:33px;font-weight:600;letter-spacing:-.04em;font-family:Georgia,serif">{{ view.pct }}<span style="font-size:17px;color:var(--muted)">%</span></div>
-              <div style="font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:.18em;font-weight:700;margin-top:-2px">{{ c('plan.complete') }}</div>
+              <div style="font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:.18em;font-weight:700;margin-top:-2px">{{ word('plan.complete') }}</div>
             </div>
           </div>
         </div>
         <div style="font-size:12px;color:var(--muted);margin-top:11px;white-space:nowrap">
-          <b id="done-count" style="color:var(--text-soft)">{{ view.done }}</b> {{ c('plan.done_of') }} {{ view.total }} {{ c('plan.done_suffix') }}
+          <b id="done-count" style="color:var(--text-soft)">{{ view.done }}</b> {{ word('plan.done_of') }} {{ view.total }} {{ word('plan.done_suffix') }}
         </div>
       </div>
     </div>
@@ -76,7 +76,7 @@
         <div class="ph-kind">
           <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px">
             <div style="font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.11em;font-weight:700">
-              {{ meta.icon }} {{ c('kinds.' ~ k) }}
+              {{ meta.icon }} {{ word('kinds.' ~ k) }}
             </div>
             <div style="font-size:12.5px;color:var(--text-soft);font-weight:600">
               <span class="kdone" data-kind="{{ k }}">{{ d.done }}</span><span class="dim">/{{ d.total }}</span>
@@ -93,17 +93,17 @@
   <!-- ══ WORK ══ -->
   <div style="display:flex;justify-content:space-between;align-items:end;margin-top:42px;gap:16px;flex-wrap:wrap">
     <div>
-      <div class="eyebrow">{{ c('plan.work_eyebrow') }}</div>
-      <h2 class="serif" style="font-size:25px;margin-top:11px">{{ c('plan.week_h') }}</h2>
+      <div class="eyebrow">{{ word('plan.work_eyebrow') }}</div>
+      <h2 class="serif" style="font-size:25px;margin-top:11px">{{ word('plan.week_h') }}</h2>
     </div>
-    <div class="dim" style="font-size:12.5px">{{ c('plan.tick_hint') }}</div>
+    <div class="dim" style="font-size:12.5px">{{ word('plan.tick_hint') }}</div>
   </div>
 
   {% for week, items in view.weeks.items() %}
     <div class="week">
       <div class="week-h">
-        <span class="n">{{ c('plan.week') }} {{ week }}</span>
-        {% if week in available %}<a class="btn ghost sm" href="{{ url_for('dashboard',plan=plan.id,day=week) }}">{{ c('plan.open_day') }}</a>{% endif %}
+        <span class="n">{{ word('plan.week') }} {{ week }}</span>
+        {% if week in available %}<a class="btn ghost sm" href="{{ url_for('dashboard',plan=plan.id,day=week) }}">{{ word('plan.open_day') }}</a>{% endif %}
         <span class="ln"></span>
         {% set wd = items | selectattr('done') | list | length %}
         <span class="n" style="color:var(--gold)">{{ wd }} / {{ items|length }}</span>
@@ -115,12 +115,12 @@
           </button>
           <div class="body">
             <div style="display:flex;gap:9px;align-items:center;flex-wrap:wrap">
-              <span class="t">{{ it['title'] }}</span>
-              <span class="kind">{{ kinds[it['kind']].icon }} {{ c('kinds.' ~ it.kind) }}</span>
+              <span class="t">{{ content_word('activity_title',it.id,it.title) }}</span>
+              <span class="kind">{{ kinds[it['kind']].icon }} {{ word('kinds.' ~ it.kind) }}</span>
             </div>
-            {% if it['source'] %}<div class="meta">{{ it['source'] }}</div>{% endif %}
-            {% if it['note'] %}<div class="note">{{ it['note'] }}</div>{% endif %}
-            {% if it['url'] %}<a class="lnk" href="{{ it['url'] }}" target="_blank" rel="noopener">{{ c('plan.open_resource') }}</a>{% endif %}
+            {% if it['source'] %}<div class="meta">{{ content_word('activity_source',it.id,it.source) }}</div>{% endif %}
+            {% if it['note'] %}<div class="note">{{ content_word('activity_note',it.id,it.note) }}</div>{% endif %}
+            {% if it['url'] %}<a class="lnk" href="{{ it['url'] }}" target="_blank" rel="noopener">{{ word('plan.open_resource') }}</a>{% endif %}
           </div>
         </div>
       {% endfor %}
@@ -130,10 +130,10 @@
   <!-- ══ CLOSE ══ -->
   <div class="close-card">
     <div>
-      <h3 class="serif" style="font-size:20px">{{ c('plan.close_h') }}</h3>
-      <p class="sub" style="font-size:13.5px;margin-top:5px">{{ c('plan.close_p') }}</p>
+      <h3 class="serif" style="font-size:20px">{{ word('plan.close_h') }}</h3>
+      <p class="sub" style="font-size:13.5px;margin-top:5px">{{ word('plan.close_p') }}</p>
     </div>
-    <a class="btn gold" href="{{ url_for('review') }}">{{ c('plan.close_btn') }}</a>
+    <a class="btn gold" href="{{ url_for('review') }}">{{ word('plan.close_btn') }}</a>
   </div>
 {% endif %}
 </div>

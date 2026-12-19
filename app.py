@@ -25,6 +25,8 @@ from psycopg.rows import dict_row
 from werkzeug.security import check_password_hash, generate_password_hash
 
 import growth
+from visual_editor import (PageWords, PREVIEWS, sample_page, CONTENT_FIELDS,
+                           content_target, update_content)
 from wording import PAGES, BROWSER
 from planner import KIND_META, validate_days
 from flask import url_for as _original_url_for
@@ -1124,10 +1126,6 @@ def browser_words():
     return {name:c(key) for name,key in BROWSER.items()}
 
 
-def status_word(status):
-    return c("controls."+status.lower().replace(" ", "_")) or status
-
-
 def formatted_copy(key):
     # Escape all text first. Only these exact formatting tags may render as HTML.
     from markupsafe import Markup, escape
@@ -1138,8 +1136,7 @@ def formatted_copy(key):
     return Markup(value)
 
 
-app.jinja_env.globals.update(c=c, browser_words=browser_words,
-                             status_word=status_word, formatted_copy=formatted_copy)
+app.jinja_env.globals.update(c=c, browser_words=browser_words)
 
 
 # -------------------------------------------------------------------- routes
@@ -1710,6 +1707,75 @@ def edit_content(plan_id):
     return redirect(target)
 
 
+@app.context_processor
+def page_words():
+    actor = current_user()
+    owner = bool(actor and actor["role"] == "admin")
+    words = PageWords(owner, c, COPY_DEFAULTS, formatted_copy, preview=request.endpoint == "preview_page")
+    if owner:
+        for key in BROWSER.values():
+            words.register(key)
+    return dict(word=words.text, status_word=words.status, placeholder=words.placeholder,
+                browser_keys=BROWSER,
+                content_word=words.content,
+                option_word=words.option, page_words=words, preview_pages=PREVIEWS)
+
+
+@app.get("/admin/preview/<page>")
+@admin_required
+def preview_page(page):
+    if page not in PREVIEWS:
+        abort(404)
+    return render_template(page + ".html", preview_page=page, **sample_page(page, KIND_META))
+
+
+def store_word(db, key, value):
+    if value == COPY_DEFAULTS[key]:
+        db.execute("DELETE FROM copy WHERE key=%s", (key,))
+    else:
+        db.execute("""INSERT INTO copy (key, value) VALUES (%s,%s)
+                      ON CONFLICT (key) DO UPDATE SET value=EXCLUDED.value,
+                      updated_at=CURRENT_TIMESTAMP""", (key, value))
+
+
+@app.post("/admin/wording")
+@admin_required
+def save_page_words():
+    if request.headers.get("Sec-Fetch-Site") == "cross-site" or not request.is_json:
+        abort(403)
+    changes = request.get_json(silent=True)
+    if not isinstance(changes, dict) or not changes or len(changes) > len(COPY_DEFAULTS):
+        abort(400)
+    values = {}
+    for key, change in changes.items():
+        target = content_target(key)
+        if (key not in COPY_DEFAULTS and not target) or not isinstance(change, dict):
+            abort(400)
+        value = change.get("value")
+        limit = CONTENT_FIELDS[target[0]][2] if target else 4000
+        if not isinstance(change.get("before"), str) or "\x00" in change["before"]:
+            abort(400)
+        if not isinstance(value, str) or not 1 <= len(value.strip()) <= limit or "\x00" in value:
+            return jsonify(error=f"Enter between 1 and {limit} characters."), 400
+        values[key] = value.strip()
+    db = get_db()
+    db.execute("LOCK TABLE copy IN SHARE ROW EXCLUSIVE MODE")
+    for key, value in values.items():
+        target = content_target(key)
+        before = changes[key]["before"]
+        if target:
+            valid = update_content(db, target, before, value)
+        else:
+            valid = c(key) == before
+            if valid:
+                store_word(db, key, value)
+        if not valid:
+            db.rollback()
+            return jsonify(error="This wording changed in another window. Reload to see the latest version."), 409
+    db.commit()
+    return jsonify(saved=values)
+
+
 @app.route("/admin/copy", methods=["GET", "POST"])
 @admin_required
 def admin_copy():
@@ -1729,13 +1795,7 @@ def admin_copy():
             val = request.form.get(key, "").replace("\r\n","\n").strip() or default
             if len(val) > 4000:
                 abort(400)
-            if val == default:
-                db.execute("DELETE FROM copy WHERE key=%s", (key,))
-            else:
-                db.execute(
-                    """INSERT INTO copy (key, value) VALUES (%s, %s)
-                       ON CONFLICT (key) DO UPDATE SET value=EXCLUDED.value,
-                       updated_at=CURRENT_TIMESTAMP""", (key, val))
+            store_word(db, key, val)
         db.commit()
         flash(c('messages.site_wording_saved'), "ok")
         return redirect(url_for("admin_copy"))

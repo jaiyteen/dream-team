@@ -251,12 +251,20 @@ removes its own schema. Without this variable the database test is skipped.
 
 ## Editing the site
 
-Use **Admin → Site wording** to search by page, original phrase or current
-wording. Open a group, change the text and save. **Edited only** filters to
-customizations. **Restore default** takes effect after saving. Keep any
-placeholders such as `{day}`, `{name}` and `{remaining}` in the new wording.
-Edits apply globally. Only fields marked for basic formatting accept simple
-tags such as b, em and code. Other input displays as plain text.
+Sign in as the owner and use the pencil at the bottom right of any page.
+**Admin → Site wording** also opens the visual editor. Select a highlighted
+phrase, type your revision and choose **Apply to preview**. Select **Save for
+everyone** to publish the changes on that page. Other readers see them on
+their next page load. Exit to return to normal navigation.
+
+Use the page selector in the bottom bar for public pages or sample member
+screens. These use the actual templates with fictional data, without signing
+in as another user. Save before switching pages. Use **All phrases & messages**
+for hidden states such as validation messages, page titles and confirmations.
+Shared wording has a restore-default button. Keep placeholders such as
+`{day}`, `{name}` and `{remaining}` when editing. The owner can also edit
+individual plan titles, activities, questions and team posts in place. These
+edits apply to the selected record wherever it appears.
 
 Use **Admin → Manage → Edit plan wording and daily questions** for a specific
 plan. Expand **Edit activity** to correct an activity without replacing the

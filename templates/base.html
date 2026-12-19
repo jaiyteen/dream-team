@@ -214,18 +214,18 @@
 {% if user %}
 <header class="top">
   <div class="wrap top-in">
-    <a class="brand" href="{{ url_for('dashboard') }}"><span class="mark"><img src="{{ url_for('static', filename='mark.svg') }}" alt="" width="26" height="26"></span><span>{{ c('base.dream_team') }}<span class="brand-dot">·</span><span class="brand-sub">{{ c('brand.sub') }}</span></span></a>
+    <a class="brand" href="{{ url_for('dashboard') }}"><span class="mark"><img src="{{ url_for('static', filename='mark.svg') }}" alt="" width="26" height="26"></span><span>{{ word('base.dream_team') }}<span class="brand-dot">·</span><span class="brand-sub">{{ word('brand.sub') }}</span></span></a>
     <nav class="nav">
-      <a href="{{ url_for('dashboard') }}" class="{{ 'on' if request.endpoint=='dashboard' }}">{{ c('nav.today') }}</a>
-      <a href="{{ url_for('full_plan') }}" class="{{ 'on' if request.endpoint=='full_plan' }}">{{ c('nav.plan') }}</a>
-      <a href="{{ url_for('team') }}" class="{{ 'on' if request.endpoint=='team' }}">{{ c('nav.board') }}</a>
-      <a href="{{ url_for('review') }}" class="{{ 'on' if request.endpoint=='review' }}">{{ c('nav.review') }}</a>
-      <a href="{{ url_for('hub') }}" class="{{ 'on' if request.endpoint=='hub' }}">{{ c('base.tools') }}</a>
+      <a href="{{ url_for('dashboard') }}" class="{{ 'on' if request.endpoint=='dashboard' }}">{{ word('nav.today') }}</a>
+      <a href="{{ url_for('full_plan') }}" class="{{ 'on' if request.endpoint=='full_plan' }}">{{ word('nav.plan') }}</a>
+      <a href="{{ url_for('team') }}" class="{{ 'on' if request.endpoint=='team' }}">{{ word('nav.board') }}</a>
+      <a href="{{ url_for('review') }}" class="{{ 'on' if request.endpoint=='review' }}">{{ word('nav.review') }}</a>
+      <a href="{{ url_for('hub') }}" class="{{ 'on' if request.endpoint=='hub' }}">{{ word('base.tools') }}</a>
       {% if user['role']=='admin' %}
-      <a href="{{ url_for('admin_home') }}" class="{{ 'on' if request.endpoint and request.endpoint.startswith('admin') }}">{{ c('nav.admin') }}</a>
+      <a href="{{ url_for('admin_home') }}" class="{{ 'on' if request.endpoint and request.endpoint.startswith('admin') }}">{{ word('nav.admin') }}</a>
       {% endif %}
       <span class="who">{{ user['name'].split()[0] }}</span>
-      <a href="{{ url_for('logout') }}" class="btn ghost sm">{{ c('nav.logout') }}</a>
+      <a href="{{ url_for('logout') }}" class="btn ghost sm">{{ word('nav.logout') }}</a>
     </nav>
   </div>
 </header>
@@ -238,7 +238,7 @@
   {% block body %}{% endblock %}
 </main>
 
-{% if user %}<footer class="f wrap">{{ c('footer.text') }}</footer>{% endif %}
+{% if user %}<footer class="f wrap">{{ word('footer.text') }}</footer>{% endif %}
 
 <script>
   window.celebrate = function(){
@@ -341,5 +341,6 @@ document.addEventListener('click', function (e) {
 })();
 </script>
 {% block scripts %}{% endblock %}
+{% if page_words.owner %}{% include '_visual_editor.html' %}{% endif %}
 </body>
 </html>

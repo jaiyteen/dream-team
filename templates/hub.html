@@ -2,73 +2,73 @@
 {% block title %}{{ c('hub.growth_tools_dream_team') }}{% endblock %}
 {% block body %}
 <div class="wrap growth">
-  <div class="eyebrow">{{ c('hub.dream_team') }}</div>
-  <h1 class="serif page-h">{{ c('hub.growth_tools') }}</h1>
+  <div class="eyebrow">{{ word('hub.dream_team') }}</div>
+  <h1 class="serif page-h">{{ word('hub.growth_tools') }}</h1>
   <div class="actions">
-    <a href="{{ url_for('review') }}" class="btn ghost sm">{{ c('hub.my_journal') }}</a>
-    <a href="{{ url_for('history') }}" class="btn ghost sm">{{ c('hub.catch_up') }}</a>
-    <button hidden class="btn gold sm" id="install">{{ c('hub.install_dream_team') }}</button>
+    <a href="{{ url_for('review') }}" class="btn ghost sm">{{ word('hub.my_journal') }}</a>
+    <a href="{{ url_for('history') }}" class="btn ghost sm">{{ word('hub.catch_up') }}</a>
+    <button hidden class="btn gold sm" id="install">{{ word('hub.install_dream_team') }}</button>
   </div>
   <div class="row two">
     <div>
       <section class="card pad" id="prayer">
-        <div class="eyebrow">{{ c('hub.prayer_timer') }}</div>
+        <div class="eyebrow">{{ word('hub.prayer_timer') }}</div>
         <div class="serif" style="font-size:52px;margin:15px 0" id="clock">30:00</div>
         <div class="actions">
-          <select aria-label="{{ c('hub.prayer_duration') }}" id="duration" style="width:auto"><option value="30">{{ c('hub.30_minutes') }}</option><option value="60">{{ c('hub.1_hour') }}</option></select>
-          <button class="btn gold sm" id="start">{{ c('controls.start') }}</button>
-          <button class="btn ghost sm" id="reset">{{ c('hub.reset') }}</button>
+          <select aria-label="{{ c('hub.prayer_duration') }}" id="duration" style="width:auto"><option value="30" {{ option_word('hub.30_minutes') }}>{{ c('hub.30_minutes') }}</option><option value="60" {{ option_word('hub.1_hour') }}>{{ c('hub.1_hour') }}</option></select>
+          <button class="btn gold sm" id="start">{{ word('controls.start') }}</button>
+          <button class="btn ghost sm" id="reset">{{ word('hub.reset') }}</button>
         </div>
-        <p class="dim" id="timer-message" role="status">{{ c('controls.return_here_to_check_your_time_mark_prayer') }}</p>
+        <p class="dim" id="timer-message" role="status">{{ word('controls.return_here_to_check_your_time_mark_prayer') }}</p>
       </section>
       <section class="card pad">
-        <h2 class="serif">{{ c('hub.leadership_goals') }}</h2>
-        <p class="dim">{{ c('hub.only_you_can_see_these_goals') }}</p>
+        <h2 class="serif">{{ word('hub.leadership_goals') }}</h2>
+        <p class="dim">{{ word('hub.only_you_can_see_these_goals') }}</p>
         <form method="post" class="actions">
-          <input name="text" required maxlength="240" placeholder="{{ c('hub.mentor_one_leader_this_week') }}" aria-label="{{ c('hub.personal_goal') }}">
-          <button class="btn gold sm" name="action" value="goal">{{ c('hub.add_goal') }}</button>
+          <input name="text" required maxlength="240" {{ placeholder('hub.mentor_one_leader_this_week') }} aria-label="{{ c('hub.personal_goal') }}">
+          <button class="btn gold sm" name="action" value="goal">{{ word('hub.add_goal') }}</button>
         </form>
         {% for g in goals %}
         <form method="post" class="line">
           <input type="hidden" name="id" value="{{ g.id }}">
-          <button class="btn ghost sm" name="action" value="toggle">{{ c('hub.done') if g.done else c('hub.mark_done') }}</button>
+          <button class="btn ghost sm" name="action" value="toggle">{{ word('hub.done') if g.done else word('hub.mark_done') }}</button>
           <span style="{{ 'text-decoration:line-through' if g.done }}">{{ g.title }}</span>
-          <button class="btn ghost sm" name="action" value="remove">{{ c('hub.remove') }}</button>
+          <button class="btn ghost sm" name="action" value="remove">{{ word('hub.remove') }}</button>
         </form>
         {% endfor %}
       </section>
-      <details class="card pad"><summary>{{ c('hub.install_on_your_phone') }}</summary>
-        <p>{{ c('hub.on_iphone_open_safari_tap_share_and_choose') }}</p>
+      <details class="card pad"><summary>{{ word('hub.install_on_your_phone') }}</summary>
+        <p>{{ word('hub.on_iphone_open_safari_tap_share_and_choose') }}</p>
       </details>
     </div>
     <div>
-      {% for kind,label in [('announcement',c('hub.announcements')),('resource',c('hub.resource_library'))] %}
+      {% for kind,label in [('announcement',word('hub.announcements')),('resource',word('hub.resource_library'))] %}
       <section class="card pad">
         <h2 class="serif">{{ label }}</h2>
         {% if user.role=='admin' %}
         <form method="post" class="actions">
-          <textarea name="text" aria-label="{{ label }}" rows="2" required maxlength="2000" placeholder="{{ c('hub.message_for_all_leaders') if kind=='announcement' else c('hub.book_pdf_audio_or_sermon_title') }}"></textarea>
-          {% if kind=='resource' %}<input type="url" name="url" required pattern="https://.+" placeholder="{{ c('hub.https') }}" aria-label="{{ c('hub.resource_url') }}">{% endif %}
-          <button class="btn gold sm" name="action" value="{{ kind }}">{{ c('hub.share_with_team') }}</button>
+          <textarea name="text" aria-label="{{ label|striptags }}" rows="2" required maxlength="2000" {{ placeholder('hub.message_for_all_leaders' if kind=='announcement' else 'hub.book_pdf_audio_or_sermon_title') }}></textarea>
+          {% if kind=='resource' %}<input type="url" name="url" required pattern="https://.+" {{ placeholder('hub.https') }} aria-label="{{ c('hub.resource_url') }}">{% endif %}
+          <button class="btn gold sm" name="action" value="{{ kind }}">{{ word('hub.share_with_team') }}</button>
         </form>
         {% endif %}
         {% for post in posts if post.kind==kind %}
           <article class="entry">
             <div class="dim">{{ post.posted }}</div>
-            {% if post.url %}<a target="_blank" rel="noreferrer" href="{{ post.url }}">{{ post.body }} ↗</a>{% else %}<p>{{ post.body }}</p>{% endif %}
+            {% if post.url %}<a target="_blank" rel="noreferrer" href="{{ post.url }}">{{ content_word('post',post.id,post.body) }} ↗</a>{% else %}<p>{{ content_word('post',post.id,post.body) }}</p>{% endif %}
             {% if user.role=='admin' %}
-            <details class="edit-content"><summary>{{ c('hub.edit') }}</summary>
+            <details class="edit-content"><summary>{{ word('hub.edit') }}</summary>
               <form method="post">
                 <input type="hidden" name="id" value="{{ post.id }}">
-                <textarea name="text" required maxlength="2000">{{ post.body }}</textarea>
+                <textarea name="text" required maxlength="2000" data-sync-word="post:{{ post.id }}">{{ post.body }}</textarea>
                 {% if post.url %}<input type="url" name="url" required value="{{ post.url }}">{% endif %}
-                <button class="btn gold sm" name="action" value="{{ kind }}">{{ c('hub.save_changes') }}</button>
+                <button class="btn gold sm" name="action" value="{{ kind }}">{{ word('hub.save_changes') }}</button>
               </form>
             </details>
-            <form method="post"><input type="hidden" name="id" value="{{ post.id }}"><button class="btn ghost sm" name="action" value="unpublish">{{ c('hub.remove') }}</button></form>
+            <form method="post"><input type="hidden" name="id" value="{{ post.id }}"><button class="btn ghost sm" name="action" value="unpublish">{{ word('hub.remove') }}</button></form>
             {% endif %}
           </article>
-        {% else %}<p class="dim">{{ c('hub.nothing_shared_yet') }}</p>{% endfor %}
+        {% else %}<p class="dim">{{ word('hub.nothing_shared_yet') }}</p>{% endfor %}
       </section>
       {% endfor %}
     </div>

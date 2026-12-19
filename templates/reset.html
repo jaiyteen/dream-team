@@ -4,35 +4,35 @@
   <div class="wrap" style="padding:52px 18px 64px">
     <div class="panel" style="max-width:480px;margin:0 auto;padding:30px">
       {% if valid %}
-        <h2 style="margin:0 0 6px">{{ c('reset.h') }}</h2>
+        <h2 style="margin:0 0 6px">{{ word('reset.h') }}</h2>
         <p class="muted" style="font-size:13.5px;margin:0 0 18px">
-          {{ c('reset.p') }}
+          {{ word('reset.p') }}
         </p>
         <form method="post">
           <div class="field">
-            <label class="f">{{ c('reset.pw_label') }}</label>
+            <label class="f">{{ word('reset.pw_label') }}</label>
             <div class="pw">
               <input type="password" name="password" required minlength="6"
-                     placeholder="{{ c('reset.at_least_6_characters') }}" autocomplete="new-password">
-              <button type="button" class="pw-btn">{{ c('controls.show') }}</button>
+                     {{ placeholder('reset.at_least_6_characters') }} autocomplete="new-password">
+              <button type="button" class="pw-btn">{{ word('controls.show') }}</button>
             </div>
           </div>
           <div class="field">
-            <label class="f">{{ c('reset.pw2_label') }}</label>
+            <label class="f">{{ word('reset.pw2_label') }}</label>
             <div class="pw">
               <input type="password" name="password2" required minlength="6"
-                     placeholder="{{ c('reset.type_it_again') }}" autocomplete="new-password">
-              <button type="button" class="pw-btn">{{ c('controls.show') }}</button>
+                     {{ placeholder('reset.type_it_again') }} autocomplete="new-password">
+              <button type="button" class="pw-btn">{{ word('controls.show') }}</button>
             </div>
           </div>
-          <button class="btn gold" style="width:100%">{{ c('reset.btn') }}</button>
+          <button class="btn gold" style="width:100%">{{ word('reset.btn') }}</button>
         </form>
       {% else %}
-        <h2 style="margin:0 0 6px">{{ c('reset.invalid_h') }}</h2>
+        <h2 style="margin:0 0 6px">{{ word('reset.invalid_h') }}</h2>
         <p class="muted" style="font-size:13.5px;line-height:1.6;margin:0 0 18px">
-          {{ c('reset.invalid_p') }}
+          {{ word('reset.invalid_p') }}
         </p>
-        <a class="btn gold" href="{{ url_for('landing') }}">{{ c('reset.invalid_btn') }}</a>
+        <a class="btn gold" href="{{ url_for('landing') }}">{{ word('reset.invalid_btn') }}</a>
       {% endif %}
     </div>
   </div>

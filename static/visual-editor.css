@@ -1,0 +1,42 @@
+#visual-editor [hidden]{display:none!important}
+#visual-editor{color:#f6f4f0;font:14px/1.4 system-ui,sans-serif}
+#pencil,#word-bar,#word-dialog{border:1px solid #49536a;box-shadow:0 12px 40px #0008,0 0 0 4px #080d1866}
+#pencil{position:fixed;bottom:calc(22px + env(safe-area-inset-bottom));right:22px;z-index:200;display:flex;align-items:center;gap:8px;padding:13px 19px;border-radius:32px;background:#ffbb92;color:#29170d;font:inherit;font-weight:700;cursor:pointer}
+#pencil:hover{background:#ffdabf}
+#word-bar{position:fixed;bottom:calc(14px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:220;
+  width:min(850px,96%);background:#161f30;display:flex;align-items:center;gap:16px;padding:14px 18px;border-radius:20px}
+.word-guide{flex:1;min-width:160px}
+.word-guide strong{color:#ffd1ad;display:block}
+#visual-editor small{font-size:12px;color:#c1ccde;display:block}
+#word-pages{width:215px;font-size:14px}
+#visual-editor .word-actions,.word-row{display:flex;align-items:center;gap:10px;justify-content:flex-end}
+.word-row{justify-content:space-between}
+#word-dialog{background:#172033;color:inherit;border-radius:20px;width:min(450px,94vw);padding:20px;position:fixed;margin:auto;max-height:80dvh}
+#word-dialog::backdrop{background:#03081355}
+#word-dialog h2{font-size:24px}
+#word-dialog textarea,#word-choice{margin:14px 0 4px;font-size:16px}
+#word-dialog .word-actions{margin-top:16px}
+#word-reset{background:none;color:#ffbf94;border:0;padding:6px 0;cursor:pointer}
+#visual-editor button:disabled{opacity:.5;cursor:default}
+body.word-editing{padding-bottom:145px}
+.word-editing [data-word],.word-editing select:has([data-option-word]){
+  outline:1px dashed #ffbd86bb;outline-offset:2px;border-radius:4px;cursor:text!important;
+  background-color:#f5a66413;box-decoration-break:clone;-webkit-box-decoration-break:clone
+}
+.word-editing [data-word]:is(:hover,:focus-visible),.word-editing .word-target{
+  outline:2px solid #ffb780;outline-offset:2px;background-color:#7d432b;color:white
+}
+.word-editing .btn [data-word]{outline-color:currentColor}
+.word-editing .btn:hover{transform:none}
+.word-editing [data-word]{scroll-margin:150px}
+.word-editing .word-target{position:relative;z-index:1}
+@media(max-width:760px){
+  #word-bar{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:12px}
+  .word-guide{min-width:0}
+  #word-pages{width:100%;min-width:0;padding:8px;font-size:16px}
+  #word-bar .word-actions{grid-column:1/-1}
+  #word-bar .word-actions button{flex:1;padding:8px 5px;font-size:12px}
+  #pencil{right:16px;padding:13px}
+  #pencil span{display:none}
+  body.word-editing{padding-bottom:210px}
+}

@@ -2,16 +2,16 @@
 {% block title %}{{ c('history.catch_up_dream_team') }}{% endblock %}
 {% block body %}
 <div class="wrap growth">
-  <div class="eyebrow">{{ c('history.your_schedule') }}</div>
-  <h1 class="serif page-h">{{ c('history.catch_up') }}</h1>
-  <p class="sub">{{ c('history.complete_missed_work_at_your_own_pace_late') }}</p>
+  <div class="eyebrow">{{ word('history.your_schedule') }}</div>
+  <h1 class="serif page-h">{{ word('history.catch_up') }}</h1>
+  <p class="sub">{{ word('history.complete_missed_work_at_your_own_pace_late') }}</p>
   {% for row in rows %}
     <div class="card pad line">
-      <div><div class="dim">{{ row.due }} {{ c('history.day') }} {{ row.day }}</div><b>{{ row.title }}</b></div>
+      <div><div class="dim">{{ row.due }} {{ word('history.day') }} {{ row.day }}</div><b>{{ row.title }}</b></div>
       <span class="pill">{{ status_word(row.status) }}</span>
-      <span>{{ row.done }}/{{ row.total }} {{ c('history.tasks_review') }} {{ c('controls.submitted') if row.submitted else c('controls.pending') }}</span>
-      <a class="btn ghost sm" href="{{ url_for('dashboard',plan=row.plan_id,day=row.day) }}">{{ c('history.continue') if row.status in ['Missed','Pending'] else c('history.view') }} →</a>
+      <span>{{ row.done }}/{{ row.total }} {{ word('history.tasks_review') }} {{ word('controls.submitted') if row.submitted else word('controls.pending') }}</span>
+      <a class="btn ghost sm" href="{{ url_for('dashboard',plan=row.plan_id,day=row.day) }}">{{ word('history.continue') if row.status in ['Missed','Pending'] else word('history.view') }} →</a>
     </div>
-  {% else %}<p>{{ c('history.no_scheduled_work_yet') }}</p>{% endfor %}
+  {% else %}<p>{{ word('history.no_scheduled_work_yet') }}</p>{% endfor %}
 </div>
 {% endblock %}

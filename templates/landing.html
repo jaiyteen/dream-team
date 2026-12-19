@@ -9,27 +9,27 @@
   <div class="wrap hero-in">
 
     <div class="hero-copy">
-      <div class="eyebrow">{{ c('landing.eyebrow') }}</div>
-      <h1 class="serif hero-h">{{ c('landing.title1') }}<br><em>{{ c('landing.title2') }}</em></h1>
-      <div class="hero-pair"><img width="32" height="32" alt="" src="/static/mark.svg"> <span>{{ c('landing.pair') }}</span></div>
-      <p class="hero-p">{{ c('landing.hero_p') }}</p>
+      <div class="eyebrow">{{ word('landing.eyebrow') }}</div>
+      <h1 class="serif hero-h">{{ word('landing.title1') }}<br><em>{{ word('landing.title2') }}</em></h1>
+      <div class="hero-pair"><img width="32" height="32" alt="" src="/static/mark.svg"> <span>{{ word('landing.pair') }}</span></div>
+      <p class="hero-p">{{ word('landing.hero_p') }}</p>
 
       <div class="chips">
-        <span class="chip">{{ c('landing.chip1') }}</span>
-        <span class="chip">{{ c('landing.chip2') }}</span>
-        <span class="chip">{{ c('landing.chip3') }}</span>
-        <span class="chip">{{ c('landing.chip4') }}</span>
+        <span class="chip">{{ word('landing.chip1') }}</span>
+        <span class="chip">{{ word('landing.chip2') }}</span>
+        <span class="chip">{{ word('landing.chip3') }}</span>
+        <span class="chip">{{ word('landing.chip4') }}</span>
       </div>
 
       {% if demo %}
       <div class="demo">
-        <div class="demo-h">{{ c('landing.demo_h') }}</div>
+        <div class="demo-h">{{ word('landing.demo_h') }}</div>
         <div style="display:flex;gap:9px;flex-wrap:wrap">
-          <a class="btn gold sm" href="{{ url_for('demo_login', role='admin') }}">{{ c('landing.demo_owner') }}</a>
-          <a class="btn ghost sm" href="{{ url_for('demo_login', role='member') }}">{{ c('landing.demo_member') }}</a>
+          <a class="btn gold sm" href="{{ url_for('demo_login', role='admin') }}">{{ word('landing.demo_owner') }}</a>
+          <a class="btn ghost sm" href="{{ url_for('demo_login', role='member') }}">{{ word('landing.demo_member') }}</a>
         </div>
         <div class="demo-pw" style="margin-top:13px">
-          {{ formatted_copy('landing.demo_pw') }}
+          {{ word('landing.demo_pw',rich=true) }}
         </div>
       </div>
       {% endif %}
@@ -39,60 +39,60 @@
     <div class="auth">
       <div class="card pad" style="padding:30px">
         <div id="pane-login">
-          <h2 class="serif" style="font-size:23px;margin-bottom:5px">{{ c('landing.login_h') }}</h2>
-          <p class="sub" style="font-size:13.5px;margin:0 0 22px">{{ c('landing.login_sub') }}</p>
+          <h2 class="serif" style="font-size:23px;margin-bottom:5px">{{ word('landing.login_h') }}</h2>
+          <p class="sub" style="font-size:13.5px;margin:0 0 22px">{{ word('landing.login_sub') }}</p>
           <form method="post" action="{{ url_for('login') }}">
-            <div class="field"><label class="f">{{ c('landing.email') }}</label><input type="email" name="email" required placeholder="{{ c('landing.you_team_com') }}" autocomplete="email"></div>
-            <div class="field"><label class="f">{{ c('landing.password') }}</label><div class="pw"><input type="password" name="password" required placeholder="••••••••" autocomplete="current-password"><button type="button" class="pw-btn">{{ c('controls.show') }}</button></div></div>
-            <button class="btn gold" style="width:100%">{{ c('landing.login_btn') }}</button>
+            <div class="field"><label class="f">{{ word('landing.email') }}</label><input type="email" name="email" required {{ placeholder('landing.you_team_com') }} autocomplete="email"></div>
+            <div class="field"><label class="f">{{ word('landing.password') }}</label><div class="pw"><input type="password" name="password" required placeholder="••••••••" autocomplete="current-password"><button type="button" class="pw-btn">{{ word('controls.show') }}</button></div></div>
+            <button class="btn gold" style="width:100%">{{ word('landing.login_btn') }}</button>
           </form>
           <p style="text-align:center;margin:11px 0 0;font-size:12.5px">
-            <a href="{{ url_for('forgot') }}" style="color:var(--muted)">{{ c('landing.forgot') }}</a>
+            <a href="{{ url_for('forgot') }}" style="color:var(--muted)">{{ word('landing.forgot') }}</a>
           </p>
-          <p class="auth-alt" style="color:#7f92ad">{{ formatted_copy('landing.login_note') }}</p>
+          <p class="auth-alt" style="color:#7f92ad">{{ word('landing.login_note',rich=true) }}</p>
         </div>
 
         <div id="pane-register" style="display:none">
-          <h2 class="serif" style="font-size:23px;margin-bottom:5px">{{ c('landing.reg_h') }}</h2>
-          <p class="sub" style="font-size:13.5px;margin:0 0 22px">{{ c('landing.reg_sub') }}</p>
+          <h2 class="serif" style="font-size:23px;margin-bottom:5px">{{ word('landing.reg_h') }}</h2>
+          <p class="sub" style="font-size:13.5px;margin:0 0 22px">{{ word('landing.reg_sub') }}</p>
           <form method="post" action="{{ url_for('register') }}">
-            <div class="field"><label class="f">{{ c('landing.full_name') }}</label><input name="name" required placeholder="{{ c('landing.grace_adeyemi') }}" autocomplete="name"></div>
-            <div class="field"><label class="f">{{ c('landing.email') }}</label><input type="email" name="email" required placeholder="{{ c('landing.you_team_com') }}" autocomplete="email"></div>
-            <div class="field"><label class="f">{{ c('landing.password') }}</label><div class="pw"><input type="password" name="password" required minlength="6" placeholder="{{ c('landing.at_least_6_characters') }}" autocomplete="new-password"><button type="button" class="pw-btn">{{ c('controls.show') }}</button></div></div>
-            <button class="btn gold" style="width:100%">{{ c('landing.reg_btn') }}</button>
+            <div class="field"><label class="f">{{ word('landing.full_name') }}</label><input name="name" required {{ placeholder('landing.grace_adeyemi') }} autocomplete="name"></div>
+            <div class="field"><label class="f">{{ word('landing.email') }}</label><input type="email" name="email" required {{ placeholder('landing.you_team_com') }} autocomplete="email"></div>
+            <div class="field"><label class="f">{{ word('landing.password') }}</label><div class="pw"><input type="password" name="password" required minlength="6" {{ placeholder('landing.at_least_6_characters') }} autocomplete="new-password"><button type="button" class="pw-btn">{{ word('controls.show') }}</button></div></div>
+            <button class="btn gold" style="width:100%">{{ word('landing.reg_btn') }}</button>
           </form>
-          <p class="auth-alt">{{ c('landing.reg_alt') }} <a href="#" onclick="switchPane('login');return false">{{ c('landing.log_in') }}</a></p>
+          <p class="auth-alt">{{ word('landing.reg_alt') }} <a href="#" onclick="switchPane('login');return false">{{ word('landing.log_in') }}</a></p>
         </div>
       </div>
-      <div class="auth-note">{{ c('landing.auth_note') }}</div>
+      <div class="auth-note">{{ word('landing.auth_note') }}</div>
     </div>
   </div>
 </section>
 
 <!-- ── HOW IT WORKS ─────────────────────────── -->
 <section class="wrap" style="padding:70px 26px 20px">
-  <div class="eyebrow">{{ c('landing.how_eyebrow') }}</div>
-  <h2 class="serif" style="font-size:30px;margin:14px 0 34px;max-width:20ch">{{ c('landing.how_h') }}</h2>
+  <div class="eyebrow">{{ word('landing.how_eyebrow') }}</div>
+  <h2 class="serif" style="font-size:30px;margin:14px 0 34px;max-width:20ch">{{ word('landing.how_h') }}</h2>
   <div class="steps">
     <div class="step">
       <div class="step-n">01</div>
-      <h3>{{ c('landing.step1_h') }}</h3>
-      <p>{{ c('landing.step1_p') }}</p>
+      <h3>{{ word('landing.step1_h') }}</h3>
+      <p>{{ word('landing.step1_p') }}</p>
     </div>
     <div class="step">
       <div class="step-n">02</div>
-      <h3>{{ c('landing.step2_h') }}</h3>
-      <p>{{ c('landing.step2_p') }}</p>
+      <h3>{{ word('landing.step2_h') }}</h3>
+      <p>{{ word('landing.step2_p') }}</p>
     </div>
     <div class="step">
       <div class="step-n">03</div>
-      <h3>{{ c('landing.step3_h') }}</h3>
-      <p>{{ c('landing.step3_p') }}</p>
+      <h3>{{ word('landing.step3_h') }}</h3>
+      <p>{{ word('landing.step3_p') }}</p>
     </div>
     <div class="step">
       <div class="step-n">04</div>
-      <h3>{{ c('landing.step4_h') }}</h3>
-      <p>{{ c('landing.step4_p') }}</p>
+      <h3>{{ word('landing.step4_h') }}</h3>
+      <p>{{ word('landing.step4_p') }}</p>
     </div>
   </div>
 </section>

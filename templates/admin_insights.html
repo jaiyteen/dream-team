@@ -2,25 +2,25 @@
 {% block title %}{{ c('admin_insights.insights_dream_team') }}{% endblock %}
 {% block body %}
 <div class="wrap" style="padding-top:32px">
-  <a href="{{ url_for('admin_home') }}" style="font-size:12.5px;color:var(--muted);text-decoration:none">{{ c('admin_insights.admin_console') }}</a>
+  <a href="{{ url_for('admin_home') }}" style="font-size:12.5px;color:var(--muted);text-decoration:none">{{ word('admin_insights.admin_console') }}</a>
 
   <div style="margin-top:14px">
-    <div class="eyebrow">{{ c('admin_insights.plan_owner') }}</div>
-    <h1 class="serif page-h">{{ c('admin_insights.insights') }}</h1>
+    <div class="eyebrow">{{ word('admin_insights.plan_owner') }}</div>
+    <h1 class="serif page-h">{{ word('admin_insights.insights') }}</h1>
     <p class="sub" style="max-width:56ch;margin-bottom:26px">
-      {{ plan['title'] }} {{ c('admin_insights.how_each_leader_is_really_doing_across_a_w') }}
+      {{ content_word('plan_title', plan.id, plan['title']) }} {{ word('admin_insights.how_each_leader_is_really_doing_across_a_w') }}
     </p>
   </div>
 
   <div class="board">
     <div class="ihead">
-      <div>{{ c('admin_insights.member') }}</div>
-      <div class="c">{{ c('admin_insights.this_week') }}</div>
-      <div class="c">{{ c('admin_insights.this_month') }}</div>
-      <div class="c">{{ c('admin_insights.6_months') }}</div>
-      <div class="c">{{ c('admin_insights.trend') }}</div>
-      <div class="c">{{ c('admin_insights.streak') }}</div>
-      <div>{{ c('admin_insights.progress') }}</div>
+      <div>{{ word('admin_insights.member') }}</div>
+      <div class="c">{{ word('admin_insights.this_week') }}</div>
+      <div class="c">{{ word('admin_insights.this_month') }}</div>
+      <div class="c">{{ word('admin_insights.6_months') }}</div>
+      <div class="c">{{ word('admin_insights.trend') }}</div>
+      <div class="c">{{ word('admin_insights.streak') }}</div>
+      <div>{{ word('admin_insights.progress') }}</div>
       <div></div>
     </div>
     {% for r in rows %}
@@ -29,20 +29,20 @@
           <div class="ava">{{ r.user['name'][0] }}</div>
           <div style="min-width:0">
             <div class="inm">{{ r.user['name'] }}</div>
-            <div class="isub">{{ c('admin_insights.joined_day') }} {{ r.joined_day }}</div>
+            <div class="isub">{{ word('admin_insights.joined_day') }} {{ r.joined_day }}</div>
           </div>
         </div>
         {% for key in ['week','month','half'] %}
           {% set w = r.windows[key] %}
           <div class="c">
             <div class="itask">{{ w.tasks }}</div>
-            <div class="isub2">{{ w.logins }}/{{ w.days_in_window }}{{ c('admin_insights.d') }}</div>
+            <div class="isub2">{{ w.logins }}/{{ w.days_in_window }}{{ word('admin_insights.d') }}</div>
           </div>
         {% endfor %}
         {% set cm = r.comparison.month %}
         <div class="c">
           {% if cm.tasks.pct is none %}
-            <span class="isub2">{{ c('admin_insights.new') }}</span>
+            <span class="isub2">{{ word('admin_insights.new') }}</span>
           {% elif cm.tasks.dir == 'flat' %}
             <span class="tflat">▬ 0%</span>
           {% else %}
@@ -52,7 +52,7 @@
           {% endif %}
         </div>
         <div class="c">
-          {% if r.streak %}<b style="color:var(--gold-lite)">{{ r.streak }}</b><span class="isub2">{{ c('admin_insights.d') }}</span>
+          {% if r.streak %}<b style="color:var(--gold-lite)">{{ r.streak }}</b><span class="isub2">{{ word('admin_insights.d') }}</span>
           {% else %}<span class="isub2">—</span>{% endif %}
         </div>
         <div class="iprog">
@@ -60,19 +60,19 @@
           <b>{{ r.overall.pct }}%</b>
         </div>
         <div class="c">
-          <a class="btn ghost sm" href="{{ url_for('admin_member', user_id=r.user['id']) }}">{{ c('admin_insights.view') }}</a>
+          <a class="btn ghost sm" href="{{ url_for('admin_member', user_id=r.user['id']) }}">{{ word('admin_insights.view') }}</a>
         </div>
       </div>
     {% else %}
-      <div class="empty" style="padding:40px"><p class="sub" style="margin:0">{{ c('admin_insights.no_members_on_this_plan_yet') }}</p></div>
+      <div class="empty" style="padding:40px"><p class="sub" style="margin:0">{{ word('admin_insights.no_members_on_this_plan_yet') }}</p></div>
     {% endfor %}
   </div>
 
   <p class="dim" style="font-size:11.5px;margin-top:14px;max-width:70ch">
-    <b style="color:var(--text-soft)">{{ c('admin_insights.tasks') }}</b> {{ c('admin_insights.items_completed_in_that_window') }}
-    <b style="color:var(--text-soft)">{{ c('admin_insights.x_yd') }}</b> {{ c('admin_insights.days_they_showed_up_out_of_days_in_the_win') }}
-    {{ c('admin_insights.a_member_who_joined_partway_through_is_mea') }}
-    <b style="color:var(--text-soft)">{{ c('admin_insights.trend') }}</b> {{ c('admin_insights.compares_this_month_s_tasks_to_last_month_') }}
+    <b style="color:var(--text-soft)">{{ word('admin_insights.tasks') }}</b> {{ word('admin_insights.items_completed_in_that_window') }}
+    <b style="color:var(--text-soft)">{{ word('admin_insights.x_yd') }}</b> {{ word('admin_insights.days_they_showed_up_out_of_days_in_the_win') }}
+    {{ word('admin_insights.a_member_who_joined_partway_through_is_mea') }}
+    <b style="color:var(--text-soft)">{{ word('admin_insights.trend') }}</b> {{ word('admin_insights.compares_this_month_s_tasks_to_last_month_') }}
   </p>
 </div>
 

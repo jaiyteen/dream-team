@@ -19,6 +19,14 @@
     try { localStorage.setItem('prayerTimer', JSON.stringify(timer)); } catch {}
     render();
   }
+  const keys = document.querySelector('#word-keys');
+  const editorKeys = keys && JSON.parse(keys.textContent);
+  function timerText(element, name) {
+    const target = element.querySelector('[data-word]') || element;
+    if (document.body.classList.contains('word-editing')) return;
+    if (editorKeys) target.dataset.word = editorKeys[name];
+    if (target.textContent !== uiWords[name]) target.textContent = uiWords[name];
+  }
   function render() {
     if (timer.end) {
       timer.remaining = Math.max(0,timer.end - Date.now());
@@ -30,9 +38,9 @@
     }
     const seconds = Math.ceil(timer.remaining / 1000);
     clock.textContent = [Math.floor(seconds/60), seconds%60].map(n => String(n).padStart(2,'0')).join(':');
-    button.textContent = timer.end ? uiWords.pause : seconds && seconds < timer.minutes*60 ? uiWords.resume : uiWords.start;
+    timerText(button, timer.end ? 'pause' : seconds && seconds < timer.minutes*60 ? 'resume' : 'start');
     select.disabled = !!timer.end;
-    message.textContent = seconds ? uiWords.timer : uiWords.finished;
+    timerText(message, seconds ? 'timer' : 'finished');
   }
   button.onclick = () => {
     if (!timer.remaining) timer.remaining = timer.minutes * 60000;

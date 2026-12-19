@@ -6,15 +6,15 @@
 {% if not data %}
   <div class="card empty">
     <div class="big">🌱</div>
-    <h2 class="serif" style="font-size:23px;color:var(--text)">{{ c('board.empty_h') }}</h2>
-    <p class="sub" style="max-width:44ch;margin:10px auto 0">{{ c('board.empty_p') }}</p>
+    <h2 class="serif" style="font-size:23px;color:var(--text)">{{ word('board.empty_h') }}</h2>
+    <p class="sub" style="max-width:44ch;margin:10px auto 0">{{ word('board.empty_p') }}</p>
   </div>
 {% else %}
 
-  <div class="eyebrow">{{ c('board.eyebrow') }}</div>
-  <h1 class="serif page-h">{{ c('board.h') }}</h1>
+  <div class="eyebrow">{{ word('board.eyebrow') }}</div>
+  <h1 class="serif page-h">{{ word('board.h') }}</h1>
   <p class="sub" style="max-width:58ch;margin-bottom:28px">
-    {{ c('board.sub') if user.role=='admin' else c('team.celebrate_team_check_ins_together_your_ind') }}
+    {{ word('board.sub') if user.role=='admin' else word('team.celebrate_team_check_ins_together_your_ind') }}
   </p>
 
   <!-- ══ TODAY ══ -->
@@ -22,19 +22,19 @@
     <div class="tc-glow"></div>
     <div class="tc-in">
       <div>
-        <div class="eyebrow" style="color:var(--gold)">{{ c('board.today_eyebrow') }} · {{ data.today_str }}</div>
+        <div class="eyebrow" style="color:var(--gold)">{{ word('board.today_eyebrow') }} · {{ data.today_str }}</div>
         <div class="tc-big">
           <b>{{ data.today_logged }}</b><span class="dim"> / {{ data.total_members }}</span>
         </div>
-        <div class="dim" style="font-size:12.5px;margin-top:2px">{{ c('board.logged_line') }}</div>
+        <div class="dim" style="font-size:12.5px;margin-top:2px">{{ word('board.logged_line') }}</div>
       </div>
       <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
         {% if me and me.logged_today %}
-          <span class="done-badge">{{ c('board.logged_badge') }}</span>
+          <span class="done-badge">{{ word('board.logged_badge') }}</span>
         {% else %}
           <form method="post" action="{{ url_for('checkin') }}">
             <input type="hidden" name="next" value="{{ request.full_path }}">
-            <button class="btn gold">{{ c('board.log_btn') }}</button>
+            <button class="btn gold">{{ word('board.log_btn') }}</button>
           </form>
         {% endif %}
       </div>
@@ -43,30 +43,30 @@
     {% if user.role != 'admin' %}
   </div>
   <div class="card pad" style="margin-top:18px">
-    <div class="eyebrow">{{ c('team.your_streak') }}</div>
-    <h2 class="serif" style="margin:12px 0">{{ streak }} {{ c('team.scheduled_day') if streak==1 else c('team.scheduled_days') }} {{ c('team.on_time') }}</h2>
-    <a class="btn ghost sm" href="{{ url_for('history') }}">{{ c('team.my_history') }}</a>
+    <div class="eyebrow">{{ word('team.your_streak') }}</div>
+    <h2 class="serif" style="margin:12px 0">{{ streak }} {{ word('team.scheduled_day') if streak==1 else word('team.scheduled_days') }} {{ word('team.on_time') }}</h2>
+    <a class="btn ghost sm" href="{{ url_for('history') }}">{{ word('team.my_history') }}</a>
   </div>
     {% else %}
     <!-- who has / hasn't -->
     <div class="tc-strip">
       <div class="tc-col">
-        <div class="tc-lbl ok">{{ c('board.col_logged') }}</div>
+        <div class="tc-lbl ok">{{ word('board.col_logged') }}</div>
         <div class="tc-names">
           {% for b in data.board if b.logged_today %}
             <span class="chip-name {{ 'you' if b.is_you }}">{{ b.initial }} {{ b.name.split()[0] }}</span>
           {% else %}
-            <span class="dim" style="font-size:12.5px">{{ c('board.nobody_first') }}</span>
+            <span class="dim" style="font-size:12.5px">{{ word('board.nobody_first') }}</span>
           {% endfor %}
         </div>
       </div>
       <div class="tc-col">
-        <div class="tc-lbl quiet">{{ c('board.col_notyet') }}</div>
+        <div class="tc-lbl quiet">{{ word('board.col_notyet') }}</div>
         <div class="tc-names">
           {% for b in data.board if not b.logged_today %}
             <span class="chip-name quiet {{ 'you' if b.is_you }}">{{ b.initial }} {{ b.name.split()[0] }}</span>
           {% else %}
-            <span class="dim" style="font-size:12.5px">{{ c('board.everyone') }}</span>
+            <span class="dim" style="font-size:12.5px">{{ word('board.everyone') }}</span>
           {% endfor %}
         </div>
       </div>
@@ -75,14 +75,14 @@
 
   <!-- ══ BOARD ══ -->
   <div style="display:flex;justify-content:space-between;align-items:end;margin:40px 0 16px;gap:16px;flex-wrap:wrap">
-    <h2 class="serif" style="font-size:24px">{{ c('board.standings') }}</h2>
-    <div class="dim" style="font-size:12px">{{ c('board.rank_note') }}</div>
+    <h2 class="serif" style="font-size:24px">{{ word('board.standings') }}</h2>
+    <div class="dim" style="font-size:12px">{{ word('board.rank_note') }}</div>
   </div>
 
   <div class="board">
     <div class="board-head">
-      <div>{{ c('board.th_rank') }}</div><div>{{ c('board.th_member') }}</div><div>{{ c('board.th_reading') }}</div><div>{{ c('board.th_audio') }}</div><div>{{ c('board.th_activity') }}</div>
-      <div>{{ c('board.th_streak') }}</div><div style="text-align:right">{{ c('board.th_progress') }}</div>
+      <div>{{ word('board.th_rank') }}</div><div>{{ word('board.th_member') }}</div><div>{{ word('board.th_reading') }}</div><div>{{ word('board.th_audio') }}</div><div>{{ word('board.th_activity') }}</div>
+      <div>{{ word('board.th_streak') }}</div><div style="text-align:right">{{ word('board.th_progress') }}</div>
     </div>
 
     {% for b in data.board %}
@@ -94,11 +94,11 @@
         <div class="who">
           <div class="ava {{ 'me' if b.is_you }}">{{ b.initial }}</div>
           <div style="min-width:0">
-            <div class="nm">{{ b.name }}{% if b.is_you %} <span class="you-tag">{{ c('board.you_tag') }}</span>{% endif %}</div>
+            <div class="nm">{{ b.name }}{% if b.is_you %} <span class="you-tag">{{ word('board.you_tag') }}</span>{% endif %}</div>
             <div class="sub-l">
-              {% if b.logged_today %}<span class="dot ok"></span>{{ c('board.sub_logged') }}
-              {% elif b.last_active %}{{ c('board.sub_last') }} {{ b.last_active }}
-              {% else %}{{ c('board.sub_none') }}{% endif %}
+              {% if b.logged_today %}<span class="dot ok"></span>{{ word('board.sub_logged') }}
+              {% elif b.last_active %}{{ word('board.sub_last') }} {{ b.last_active }}
+              {% else %}{{ word('board.sub_none') }}{% endif %}
             </div>
           </div>
         </div>
@@ -108,7 +108,7 @@
         <div class="kc">{{ b.by_kind.get('activity',{}).get('done',0) }}/{{ b.by_kind.get('activity',{}).get('total',0) }}</div>
 
         <div class="streak">
-          {% if b.streak %}<b>{{ b.streak }}</b><span>{{ c('board.day') if b.streak==1 else c('team.days_plural') }}</span>
+          {% if b.streak %}<b>{{ b.streak }}</b><span>{{ word('board.day') if b.streak==1 else word('team.days_plural') }}</span>
           {% else %}<span class="dim">—</span>{% endif %}
         </div>
 
@@ -118,24 +118,24 @@
         </div>
       </div>
     {% else %}
-      <div class="empty" style="padding:40px">{{ c('board.empty_rows') }}</div>
+      <div class="empty" style="padding:40px">{{ word('board.empty_rows') }}</div>
     {% endfor %}
   </div>
 
   <!-- how ranking works + privacy -->
   <div class="foot-grid">
     <div class="card pad">
-      <h3 style="font-size:15px;margin-bottom:8px">{{ c('board.rank_h') }}</h3>
-      <p class="dim" style="font-size:12.5px;line-height:1.7;margin:0">{{ formatted_copy('board.rank_p') }}</p>
+      <h3 style="font-size:15px;margin-bottom:8px">{{ word('board.rank_h') }}</h3>
+      <p class="dim" style="font-size:12.5px;line-height:1.7;margin:0">{{ word('board.rank_p',rich=true) }}</p>
     </div>
     <div class="card pad">
-      <h3 style="font-size:15px;margin-bottom:8px">{{ c('board.vis_h') }}</h3>
+      <h3 style="font-size:15px;margin-bottom:8px">{{ word('board.vis_h') }}</h3>
       <p class="dim" style="font-size:12.5px;line-height:1.7;margin:0 0 12px">
-        {% if my_opt_in %}{{ c('board.vis_on') }}{% else %}{{ c('board.vis_off') }}{% endif %}
+        {% if my_opt_in %}{{ word('board.vis_on') }}{% else %}{{ word('board.vis_off') }}{% endif %}
       </p>
       <form method="post" action="{{ url_for('leaderboard_visibility') }}">
-        <input type="hidden" name="opt_in" value="{{ c('team.0') if my_opt_in else c('team.1') }}">
-        <button class="btn ghost sm">{{ c('board.hide_btn') if my_opt_in else c('board.show_btn') }}</button>
+        <input type="hidden" name="opt_in" value="{{ '0' if my_opt_in else '1' }}">
+        <button class="btn ghost sm">{{ word('board.hide_btn') if my_opt_in else word('board.show_btn') }}</button>
       </form>
     </div>
   </div>

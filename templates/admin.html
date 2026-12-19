@@ -2,59 +2,59 @@
 {% block title %}{{ c('admin.admin_dream_team') }}{% endblock %}
 {% block body %}
 <div class="wrap" style="padding-top:34px">
-  <div class="owner-intro"><div class="eyebrow">{{ c('admin.plan_owner') }}</div>
-  <h1 class="serif page-h">{{ c('admin.admin_console') }}</h1>
-  <p class="sub" style="margin-bottom:30px">{{ c('admin.you_set_the_plan_they_walk_it_out_their_ti') }}</p>
+  <div class="owner-intro"><div class="eyebrow">{{ word('admin.plan_owner') }}</div>
+  <h1 class="serif page-h">{{ word('admin.admin_console') }}</h1>
+  <p class="sub" style="margin-bottom:30px">{{ word('admin.you_set_the_plan_they_walk_it_out_their_ti') }}</p>
 
   <div class="quick">
-    <a class="btn gold" href="{{ url_for('accountability') }}">{{ c('admin.accountability_centre') }}</a>
-    <a class="btn ghost" href="{{ url_for('hub') }}">{{ c('admin.announcements_resources') }}</a>
+    <a class="btn gold" href="{{ url_for('accountability') }}">{{ word('admin.accountability_centre') }}</a>
+    <a class="btn ghost" href="{{ url_for('hub') }}">{{ word('admin.announcements_resources') }}</a>
   </div>
   </div>
   {% if request.args.get('reset') %}
   <div class="flash ok" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
-    <span>{{ c('admin.one_time_reset_link_valid_24_hours_send_it') }}</span>
-    <code style="font-size:11.5px;word-break:break-all">{{ request.host_url.rstrip('/') }}{{ c('admin.reset') }}{{ request.args.get('reset') }}</code>
-    <button type="button" class="btn ghost sm" data-copy="{{ request.host_url.rstrip('/') }}/reset/{{ request.args.get('reset') }}">{{ c('admin.copy_link') }}</button>
+    <span>{{ word('admin.one_time_reset_link_valid_24_hours_send_it') }}</span>
+    <code style="font-size:11.5px;word-break:break-all">{{ request.host_url.rstrip('/') }}/reset/{{ request.args.get('reset') }}</code>
+    <button type="button" class="btn ghost sm" data-copy="{{ request.host_url.rstrip('/') }}/reset/{{ request.args.get('reset') }}">{{ word('admin.copy_link') }}</button>
   </div>
   {% endif %}
 
   <!-- stats strip -->
   <div class="strip">
-    <div class="stat"><div style="font-size:25px;font-weight:600;font-family:Georgia,serif">{{ plan_stats|length }}</div><div class="l">{{ c('admin.plans') }}</div></div>
-    <div class="stat"><div style="font-size:25px;font-weight:600;font-family:Georgia,serif">{{ members|length }}</div><div class="l">{{ c('admin.dream_team') }}</div></div>
-    <div class="stat"><div style="font-size:25px;font-weight:600;font-family:Georgia,serif">{{ plan_stats|sum(attribute='n_items') }}</div><div class="l">{{ c('admin.total_items') }}</div></div>
-    <div class="stat"><div style="font-size:25px;font-weight:600;font-family:Georgia,serif">{{ live_count }}</div><div class="l">{{ c('admin.live_plan') if live_count==1 else c('admin.live_plans') }}</div></div>
+    <div class="stat"><div style="font-size:25px;font-weight:600;font-family:Georgia,serif">{{ plan_stats|length }}</div><div class="l">{{ word('admin.plans') }}</div></div>
+    <div class="stat"><div style="font-size:25px;font-weight:600;font-family:Georgia,serif">{{ members|length }}</div><div class="l">{{ word('admin.dream_team') }}</div></div>
+    <div class="stat"><div style="font-size:25px;font-weight:600;font-family:Georgia,serif">{{ plan_stats|sum(attribute='n_items') }}</div><div class="l">{{ word('admin.total_items') }}</div></div>
+    <div class="stat"><div style="font-size:25px;font-weight:600;font-family:Georgia,serif">{{ live_count }}</div><div class="l">{{ word('admin.live_plan') if live_count==1 else word('admin.live_plans') }}</div></div>
   </div>
 
   <div class="plan-heading" style="display:flex;justify-content:space-between;align-items:center;margin:36px 0 14px">
-    <h2 class="serif" style="font-size:22px">{{ c('admin.plans') }}</h2>
+    <h2 class="serif" style="font-size:22px">{{ word('admin.plans') }}</h2>
     <div style="display:flex;gap:9px;flex-wrap:wrap">
-      <a class="btn sm ghost" href="{{ url_for('admin_copy') }}">{{ c('admin.site_wording') }}</a>
-      <a class="btn sm ghost" href="{{ url_for('admin_insights') }}">{{ c('admin.insights') }}</a>
-      <button class="btn sm gold" onclick="document.getElementById('newplan').style.display='block';this.style.display='none'">{{ c('admin.new_plan') }}</button>
+      <a class="btn sm ghost" href="#edit-wording" data-start-editor>{{ word('admin.site_wording') }}</a>
+      <a class="btn sm ghost" href="{{ url_for('admin_insights') }}">{{ word('admin.insights') }}</a>
+      <button class="btn sm gold" onclick="document.getElementById('newplan').style.display='block';this.style.display='none'">{{ word('admin.new_plan') }}</button>
     </div>
   </div>
 
   <div class="card pad" id="newplan" style="display:{{ 'block' if draft else 'none' }};margin-bottom:18px">
-    <h3 class="serif" style="font-size:18px;margin-bottom:18px">{{ c('admin.create_a_growth_plan') }}</h3>
-    <p class="sub">{{ c('admin.choose_a_future_start_date_to_publish_auto') }}</p>
+    <h3 class="serif" style="font-size:18px;margin-bottom:18px">{{ word('admin.create_a_growth_plan') }}</h3>
+    <p class="sub">{{ word('admin.choose_a_future_start_date_to_publish_auto') }}</p>
     {% if draft %}<script type="application/json" id="duplicate-data">{{ draft|tojson }}</script>
-    <p class="flash">{{ c('admin.editing_a_copy_choose_dates_and_members_pr') }}</p>{% endif %}
+    <p class="flash">{{ word('admin.editing_a_copy_choose_dates_and_members_pr') }}</p>{% endif %}
     <form method="post" action="{{ url_for('create_plan') }}">
       <div class="row two">
-        <div class="field"><label class="f">{{ c('admin.title') }}</label><input name="title" required placeholder="{{ c('admin.foundations_of_leadership') }}"></div>
-        <div class="field"><label class="f">{{ c('admin.plan_label') }}</label><input name="season_label" placeholder="{{ c('admin.growth_plan_2') }}"></div>
+        <div class="field"><label class="f">{{ word('admin.title') }}</label><input name="title" required {{ placeholder('admin.foundations_of_leadership') }}></div>
+        <div class="field"><label class="f">{{ word('admin.plan_label') }}</label><input name="season_label" {{ placeholder('admin.growth_plan_2') }}></div>
       </div>
-      <div class="field"><label class="f">{{ c('admin.subtitle') }}</label><input name="subtitle" placeholder="{{ c('admin.growth_plan_two_the_dream_team') }}"></div>
-      <div class="field"><label class="f">{{ c('admin.description') }}</label><textarea name="description" rows="2" placeholder="{{ c('admin.what_is_this_plan_about') }}"></textarea></div>
+      <div class="field"><label class="f">{{ word('admin.subtitle') }}</label><input name="subtitle" {{ placeholder('admin.growth_plan_two_the_dream_team') }}></div>
+      <div class="field"><label class="f">{{ word('admin.description') }}</label><textarea name="description" rows="2" {{ placeholder('admin.what_is_this_plan_about') }}></textarea></div>
       <div class="row two">
-        <div class="field"><label class="f">{{ c('admin.start_date') }}</label><input type="date" name="start_date"></div>
-        <div class="field"><label class="f">{{ c('admin.last_day') }}</label><input type="date" name="end_date"></div>
+        <div class="field"><label class="f">{{ word('admin.start_date') }}</label><input type="date" name="start_date"></div>
+        <div class="field"><label class="f">{{ word('admin.last_day') }}</label><input type="date" name="end_date"></div>
       </div>
       {% include '_planner.html' %}
       <div class="field">
-        <label class="f">{{ c('admin.assign_to') }}</label>
+        <label class="f">{{ word('admin.assign_to') }}</label>
         <div style="display:flex;flex-wrap:wrap;gap:16px;padding:8px 0">
           {% for m in members %}
           <label style="display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:500;color:var(--text-soft);cursor:pointer">
@@ -63,7 +63,7 @@
           {% endfor %}
         </div>
       </div>
-      <button class="btn gold">{{ c('admin.create_plan') }}</button>
+      <button class="btn gold">{{ word('admin.create_plan') }}</button>
     </form>
   </div>
 
@@ -71,37 +71,37 @@
     <div class="plan-row">
       <div style="min-width:0">
         <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
-          <b style="font-size:16px">{{ ps.plan['title'] }}</b>
-          <span class="pill {{ ps.plan['status'] }}">{{ c('admin.scheduled') ~ ' · ' ~ ps.plan.start_date if ps.plan.status=='active' and ps.plan.start_date and ps.plan.start_date>today else status_word(ps.plan.status) }}</span>
-          <a class="btn sm ghost" href="{{ url_for('admin_home',duplicate=ps.plan.id) }}#newplan">{{ c('admin.duplicate') }}</a>
+          <b style="font-size:16px">{{ content_word('plan_title', ps.plan.id, ps.plan['title']) }}</b>
+          <span class="pill {{ ps.plan['status'] }}">{{ word('admin.scheduled') ~ ' · ' ~ ps.plan.start_date if ps.plan.status=='active' and ps.plan.start_date and ps.plan.start_date>today else status_word(ps.plan.status) }}</span>
+          <a class="btn sm ghost" href="{{ url_for('admin_home',duplicate=ps.plan.id) }}#newplan">{{ word('admin.duplicate') }}</a>
         </div>
         <div class="dim" style="font-size:12.5px;margin-top:4px">
-          {{ ps.n_items }} {{ c('admin.items') }} {{ ps.n_members }} {{ c('admin.member') if ps.n_members==1 else c('admin.members_plural') }}
-          {% if ps.plan['end_date'] %} {{ c('admin.closes') }} {{ ps.plan['end_date'] }}{% endif %}
+          {{ ps.n_items }} {{ word('admin.items') }} {{ ps.n_members }} {{ word('admin.member') if ps.n_members==1 else word('admin.members_plural') }}
+          {% if ps.plan['end_date'] %} {{ word('admin.closes') }} {{ ps.plan['end_date'] }}{% endif %}
         </div>
       </div>
-      <a class="btn sm ghost" href="{{ url_for('admin_plan', plan_id=ps.plan['id']) }}">{{ c('admin.manage') }}</a>
+      <a class="btn sm ghost" href="{{ url_for('admin_plan', plan_id=ps.plan['id']) }}">{{ word('admin.manage') }}</a>
     </div>
   {% else %}
-    <div class="card empty"><div class="big">📋</div><p class="sub" style="margin:0">{{ c('admin.no_plans_yet_create_your_first_one') }}</p></div>
+    <div class="card empty"><div class="big">📋</div><p class="sub" style="margin:0">{{ word('admin.no_plans_yet_create_your_first_one') }}</p></div>
   {% endfor %}
 
 
   <div class="divider"></div>
 
   <!-- ══ INVITES ══ -->
-  <h2 class="serif" style="font-size:22px;margin-bottom:5px">{{ c('admin.invites') }}</h2>
+  <h2 class="serif" style="font-size:22px;margin-bottom:5px">{{ word('admin.invites') }}</h2>
   <p class="dim" style="font-size:12.5px;margin:0 0 16px">
-    {{ c('admin.nobody_can_register_without_one_of_these_e') }}
+    {{ word('admin.nobody_can_register_without_one_of_these_e') }}
   </p>
 
   <div class="card pad" style="margin-bottom:16px">
     <form method="post" action="{{ url_for('create_invite') }}" style="display:flex;gap:12px;align-items:end;flex-wrap:wrap">
       <div class="field" style="flex:1;min-width:240px;margin:0">
-        <label class="f">{{ c('admin.invite_a_leader') }}</label>
-        <input type="email" name="email" required placeholder="{{ c('admin.name_email_com') }}">
+        <label class="f">{{ word('admin.invite_a_leader') }}</label>
+        <input type="email" name="email" required {{ placeholder('admin.name_email_com') }}>
       </div>
-      <button class="btn gold">{{ c('admin.create_invite_link') }}</button>
+      <button class="btn gold">{{ word('admin.create_invite_link') }}</button>
     </form>
   </div>
 
@@ -111,31 +111,31 @@
       <div style="min-width:0;flex:1">
         <div style="display:flex;align-items:center;gap:9px;flex-wrap:wrap">
           <b style="font-size:14px">{{ inv['email'] }}</b>
-          {% if inv['used_at'] %}<span class="pill">{{ c('admin.claimed') }}</span>
-          {% elif inv['revoked'] %}<span class="pill">{{ c('admin.revoked') }}</span>
-          {% else %}<span class="pill active">{{ c('admin.open') }}</span>{% endif %}
+          {% if inv['used_at'] %}<span class="pill">{{ word('admin.claimed') }}</span>
+          {% elif inv['revoked'] %}<span class="pill">{{ word('admin.revoked') }}</span>
+          {% else %}<span class="pill active">{{ word('admin.open') }}</span>{% endif %}
         </div>
         <div class="inv-link" title="{{ link }}">{{ link }}</div>
       </div>
       <div style="display:flex;gap:8px;align-items:center">
         {% if not inv['used_at'] and not inv['revoked'] %}
-          <button class="btn ghost sm copy-btn" data-copy="{{ link }}">{{ c('admin.copy') }}</button>
+          <button class="btn ghost sm copy-btn" data-copy="{{ link }}">{{ word('admin.copy') }}</button>
           <form method="post" action="{{ url_for('revoke_invite', invite_id=inv['id']) }}" data-confirm="{{ c('admin.revoke_this_invite_link_it_stops_working_i') }}" data-title="{{ c('admin.revoke_invite') }}" data-ok="{{ c('admin.revoke') }}">
-            <button class="btn danger sm">{{ c('admin.revoke') }}</button>
+            <button class="btn danger sm">{{ word('admin.revoke') }}</button>
           </form>
         {% endif %}
       </div>
     </div>
   {% else %}
     <div class="card empty" style="padding:30px">
-      <p class="sub" style="margin:0">{{ c('admin.no_invites_yet_create_one_above_then_send_') }}</p>
+      <p class="sub" style="margin:0">{{ word('admin.no_invites_yet_create_one_above_then_send_') }}</p>
     </div>
   {% endfor %}
 
   <div class="divider"></div>
 
-  <h2 class="serif" style="font-size:22px;margin-bottom:5px">{{ c('admin.dream_team_roster') }}</h2>
-  <p class="dim" style="font-size:12.5px;margin:0 0 16px">{{ c('admin.read_only_here_you_see_their_progress_you_') }}</p>
+  <h2 class="serif" style="font-size:22px;margin-bottom:5px">{{ word('admin.dream_team_roster') }}</h2>
+  <p class="dim" style="font-size:12.5px;margin:0 0 16px">{{ word('admin.read_only_here_you_see_their_progress_you_') }}</p>
 
   {% for entry in roster %}
     {% set m = entry.member %}
@@ -160,27 +160,27 @@
               <div class="bar" style="flex:1;min-width:72px"><i style="width:{{ s.pct }}%"></i></div>
               <b style="font-size:12.5px;color:var(--gold-lite);min-width:32px">{{ s.pct }}%</b>
             </div>
-            <div class="dim" style="font-size:11px;margin-top:4px">{{ s.done }}/{{ s.total }} {{ c('admin.items53') }}</div>
+            <div class="dim" style="font-size:11px;margin-top:4px">{{ s.done }}/{{ s.total }} {{ word('admin.items53') }}</div>
           </div>
         {% endfor %}
         {% if not entry.plans %}
-          <form method="post" action="{{ url_for('reset_password_request', user_id=m.id) }}"><button class="btn ghost sm">{{ c('admin.reset_password') }}</button></form>
+          <form method="post" action="{{ url_for('reset_password_request', user_id=m.id) }}"><button class="btn ghost sm">{{ word('admin.reset_password') }}</button></form>
         {% endif %}
-        <a class="btn ghost sm" href="{{ url_for('admin_member', user_id=m['id']) }}">{{ c('admin.insights') }}</a>
+        <a class="btn ghost sm" href="{{ url_for('admin_member', user_id=m['id']) }}">{{ word('admin.insights') }}</a>
         <form method="post" action="{{ url_for('remove_member', user_id=m['id']) }}" data-confirm="{{ c('admin.remove_value1_from_the_team_they_can_no_lo')|replace('{value1}', m['name']|string) }}" data-title="{{ c('admin.remove_member') }}" data-ok="{{ c('admin.remove') }}">
-          <button class="btn ghost sm" style="border-color:rgba(212,103,74,.45);color:#f0a48c">{{ c('admin.remove') }}</button>
+          <button class="btn ghost sm" style="border-color:rgba(212,103,74,.45);color:#f0a48c">{{ word('admin.remove') }}</button>
         </form>
       </div>
     </div>
   {% else %}
-    <div class="card empty"><div class="big">👥</div><p class="sub" style="margin:0">{{ c('admin.no_members_have_signed_up_yet') }}</p></div>
+    <div class="card empty"><div class="big">👥</div><p class="sub" style="margin:0">{{ word('admin.no_members_have_signed_up_yet') }}</p></div>
   {% endfor %}
 
   {% if removed %}
   <div class="divider"></div>
-  <h2 class="serif" style="font-size:22px;margin-bottom:5px">{{ c('admin.removed') }}</h2>
+  <h2 class="serif" style="font-size:22px;margin-bottom:5px">{{ word('admin.removed') }}</h2>
   <p class="dim" style="font-size:12.5px;margin:0 0 16px">
-    {{ c('admin.these_accounts_can_t_sign_in_but_nothing_w') }}
+    {{ word('admin.these_accounts_can_t_sign_in_but_nothing_w') }}
   </p>
   {% for r in removed %}
     <div class="member-row" style="opacity:.72">
@@ -194,7 +194,7 @@
         </div>
       </div>
       <form method="post" action="{{ url_for('restore_member', user_id=r['id']) }}">
-        <button class="btn ghost sm" style="border-color:rgba(63,158,116,.4);color:#8fe0bd">{{ c('admin.restore') }}</button>
+        <button class="btn ghost sm" style="border-color:rgba(63,158,116,.4);color:#8fe0bd">{{ word('admin.restore') }}</button>
       </form>
     </div>
   {% endfor %}

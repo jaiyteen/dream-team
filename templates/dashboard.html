@@ -4,16 +4,16 @@
 <div class="wrap" style="padding-top:30px">
 
 <div class="quick">
-  <a class="btn ghost sm" href="{{ url_for('history') }}">{{ c('dashboard.catch_up_history') }}</a>
-  <a class="btn ghost sm" href="{{ url_for('hub') }}#prayer">{{ c('dashboard.prayer_timer') }}</a>
-  {% if reply %}<a class="btn gold sm" href="{{ url_for('review') }}#review-{{ reply.id }}">{{ c('dashboard.private_feedback') }}</a>{% endif %}
+  <a class="btn ghost sm" href="{{ url_for('history') }}">{{ word('dashboard.catch_up_history') }}</a>
+  <a class="btn ghost sm" href="{{ url_for('hub') }}#prayer">{{ word('dashboard.prayer_timer') }}</a>
+  {% if reply %}<a class="btn gold sm" href="{{ url_for('review') }}#review-{{ reply.id }}">{{ word('dashboard.private_feedback') }}</a>{% endif %}
 </div>
-{% if notice %}<div class="card pad notice" style="margin-bottom:22px"><div class="eyebrow">{{ c('dashboard.team_announcement') }} {{ notice.posted }}</div>{{ notice.body }}</div>{% endif %}
+{% if notice %}<div class="card pad notice" style="margin-bottom:22px"><div class="eyebrow">{{ word('dashboard.team_announcement') }} {{ notice.posted }}</div>{{ content_word('post',notice.id,notice.body) }}</div>{% endif %}
 {% if not today %}
   <div class="card empty">
     <div class="big">🌱</div>
-    <h2 class="serif" style="font-size:23px;color:var(--text)">{{ c('dash.empty_h') }}</h2>
-    <p class="sub" style="max-width:44ch;margin:10px auto 0">{{ c('dash.empty_p') }}</p>
+    <h2 class="serif" style="font-size:23px;color:var(--text)">{{ word('dash.empty_h') }}</h2>
+    <p class="sub" style="max-width:44ch;margin:10px auto 0">{{ word('dash.empty_p') }}</p>
   </div>
 {% else %}
   {% set d = today.today %}
@@ -21,24 +21,24 @@
   <!-- ══ DAY HEADER ══ -->
   <div class="daybar">
     <div>
-      <div class="eyebrow">{{ today.plan.title }} {{ c('dashboard.day') }} {{ today.day }}{% if length %} {{ c('dashboard.of') }} {{ length }}{% endif %}</div>
+      <div class="eyebrow">{{ content_word('plan_title', today.plan.id, today.plan.title) }} {{ word('dashboard.day') }} {{ today.day }}{% if length %} {{ word('dashboard.of') }} {{ length }}{% endif %}</div>
       <h1 class="serif day-h">
-        {% if d.complete %}{{ c('dash.done_h') }}{% elif selected and selected.due|string != today_str %}{{ c('dashboard.catch_up_day') }} {{ today.day }}{% else %}{{ c('dashboard.hello') }} {{ user.name.split()[0] }}{% endif %}
+        {% if d.complete %}{{ word('dash.done_h') }}{% elif selected and selected.due|string != today_str %}{{ word('dashboard.catch_up_day') }} {{ today.day }}{% else %}{{ word('dashboard.hello') }} {{ user.name.split()[0] }}{% endif %}
       </h1>
       <div class="dim" style="font-size:12.5px;margin-top:5px">
-        {{ selected.due if selected else today_str }} · {{ streak }} {{ c('dashboard.on_time_in_a_row') }}
-        {% if days_left is not none and days_left > 0 %} · {{ days_left }} {{ c('dash.days_left') }}{% endif %}
+        {{ selected.due if selected else today_str }} · {{ streak }} {{ word('dashboard.on_time_in_a_row') }}
+        {% if days_left is not none and days_left > 0 %} · {{ days_left }} {{ word('dash.days_left') }}{% endif %}
       </div>
     </div>
     <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
       <span id="day-status" class="{{ 'pill-ok' if d.complete else 'pill-todo' }}">{{ status_word(selected.status) if selected else status_word('Rest day') }}</span>
-      <a class="btn ghost sm" href="{{ url_for('full_plan') }}">{{ c('dash.full_btn') }}</a>
+      <a class="btn ghost sm" href="{{ url_for('full_plan') }}">{{ word('dash.full_btn') }}</a>
     </div>
   </div>
 
   {% if selected %}
   {% set percent = ((d.done + (1 if d.has_review else 0))*100/(d.total+1))|int %}
-  <div class="quick"><strong id="daily-percent">{{ percent }}%</strong><span id="daily-count">{{ d.done }}/{{ d.total }} {{ c('controls.activities') }}</span> {{ c('dashboard.review') }} {{ c('controls.submitted') if d.has_review else c('controls.pending') }}</div>
+  <div class="quick"><strong id="daily-percent">{{ percent }}%</strong><span id="daily-count">{{ d.done }}/{{ d.total }} {{ word('controls.activities') }}</span> {{ word('dashboard.review') }} {{ word('controls.submitted') if d.has_review else word('controls.pending') }}</div>
   <div class="bar"><i id="daily-bar" style="width:{{ percent }}%"></i></div>
   {% endif %}
   <!-- ══ SEVEN-DAY STRIP ══ -->
@@ -64,19 +64,19 @@
     <div class="catchup">
       <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
         <span style="font-size:15px">⏳</span>
-        <h3 style="font-size:14.5px">{{ c('dash.backlog_h') }}</h3>
+        <h3 style="font-size:14.5px">{{ word('dash.backlog_h') }}</h3>
       </div>
       {% for b in today.backlog %}
         <a class="cu-row" href="{{ url_for('dashboard',plan=today.plan.id,day=b.day) }}">
-          <span class="cu-day">{{ c('controls.day') }} {{ b.day }}</span>
-          <span class="cu-txt">{{ b.done }}/{{ b.total }} {{ c('dashboard.done') }} <b style="color:#f0b9a8">{{ b.reason }}</b></span>
-          <span class="cu-go">{{ c('dash.backlog_finish') }}</span>
+          <span class="cu-day">{{ word('controls.day') }} {{ b.day }}</span>
+          <span class="cu-txt">{{ b.done }}/{{ b.total }} {{ word('dashboard.done') }} <b style="color:#f0b9a8">{{ b.reason }}</b></span>
+          <span class="cu-go">{{ word('dash.backlog_finish') }}</span>
         </a>
       {% endfor %}
       {% if today.backlog_count > today.backlog|length %}
         <div class="dim" style="font-size:12px;padding:4px 12px 0">
-          + {{ today.backlog_count - today.backlog|length }} {{ c('dashboard.earlier_day') if today.backlog_count - today.backlog|length == 1 else c('dashboard.earlier_days') }} {{ c('dashboard.still_open') }}
-          <a href="{{ url_for('history') }}" style="color:var(--gold)">{{ c('dashboard.see_all_missed_days') }}</a>
+          + {{ today.backlog_count - today.backlog|length }} {{ word('dashboard.earlier_day') if today.backlog_count - today.backlog|length == 1 else word('dashboard.earlier_days') }} {{ word('dashboard.still_open') }}
+          <a href="{{ url_for('history') }}" style="color:var(--gold)">{{ word('dashboard.see_all_missed_days') }}</a>
         </div>
       {% endif %}
     </div>
@@ -91,20 +91,20 @@
         </button>
         <div style="flex:1;min-width:0">
           <div style="display:flex;gap:9px;align-items:center;flex-wrap:wrap">
-            <span class="kind">{{ kinds[it['kind']].icon }} {{ c('kinds.' ~ it.kind) }}</span>
-            {% if it['done'] %}<span class="done-tag">{{ c('dashboard.done27') }}</span>{% endif %}
+            <span class="kind">{{ kinds[it['kind']].icon }} {{ word('kinds.' ~ it.kind) }}</span>
+            {% if it['done'] %}<span class="done-tag">{{ word('dashboard.done27') }}</span>{% endif %}
           </div>
-          <div class="task-t" style="margin-top:7px">{{ it['title'] }}</div>
-          {% if it.kind=='prayer' %}<a class="lnk" href="{{ url_for('hub') }}#prayer">{{ c('dashboard.open_prayer_timer') }}</a>{% endif %}
-          {% if it['source'] %}<div class="task-meta">{{ it['source'] }}</div>{% endif %}
-          {% if it['note'] %}<div class="task-note">{{ it['note'] }}</div>{% endif %}
-          {% if it['url'] %}<a class="lnk" href="{{ it['url'] }}" target="_blank" rel="noopener">{{ c('dash.open_resource') }}</a>{% endif %}
+          <div class="task-t" style="margin-top:7px">{{ content_word('activity_title',it.id,it.title) }}</div>
+          {% if it.kind=='prayer' %}<a class="lnk" href="{{ url_for('hub') }}#prayer">{{ word('dashboard.open_prayer_timer') }}</a>{% endif %}
+          {% if it['source'] %}<div class="task-meta">{{ content_word('activity_source',it.id,it.source) }}</div>{% endif %}
+          {% if it['note'] %}<div class="task-note">{{ content_word('activity_note',it.id,it.note) }}</div>{% endif %}
+          {% if it['url'] %}<a class="lnk" href="{{ it['url'] }}" target="_blank" rel="noopener">{{ word('dash.open_resource') }}</a>{% endif %}
         </div>
       </div>
     {% else %}
       {% if not selected %}<div class="card empty" style="padding:38px">
         <div class="big">🌤️</div>
-        <p class="sub" style="margin:0">{{ c('dash.rest').replace('{day}', today.day|string) }}</p>
+        <p class="sub" style="margin:0">{{ word('dash.rest').replace('{day}', today.day|string) }}</p>
       </div>{% endif %}
     {% endfor %}
   </div>
@@ -114,35 +114,35 @@
   <div class="review-card {{ 'has' if d.has_review }}">
     <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap">
       <div>
-        <h2 class="serif" style="font-size:21px">{{ c('dash.review_h') }}</h2>
+        <h2 class="serif" style="font-size:21px">{{ word('dash.review_h') }}</h2>
         <p class="dim" style="font-size:13px;margin-top:4px">
-          {% if d.has_review %}{{ c('dash.review_sub_done') }}{% else %}{{ c('dash.review_sub_new') }}{% endif %}
+          {% if d.has_review %}{{ word('dash.review_sub_done') }}{% else %}{{ word('dash.review_sub_new') }}{% endif %}
         </p>
       </div>
-      {% if d.has_review %}<span class="pill-ok">{{ c('dash.submitted') }}</span>{% endif %}
+      {% if d.has_review %}<span class="pill-ok">{{ word('dash.submitted') }}</span>{% endif %}
     </div>
 
-    {% if d.question %}<p style="margin-top:16px;color:var(--gold-lite)">{{ d.question }}</p>{% endif %}
+    {% if d.question %}<p style="margin-top:16px;color:var(--gold-lite)">{{ content_word('question',today.plan.id,d.question,today.day) }}</p>{% endif %}
     <form method="post" action="{{ url_for('day_review', day_no=today.day) }}" style="margin-top:18px">
       <input type="hidden" name="plan_id" value="{{ today.plan['id'] }}">
-      {% for key,label,prompt in [('wins',c('dashboard.revelation'),c('dashboard.what_did_you_learn_today')),('application',c('dashboard.application'),c('dashboard.how_will_you_apply_this_in_your_life_and_l')),('challenges',c('dashboard.accountability'),c('dashboard.what_challenged_you_today'))] %}
+      {% for key,label,prompt in [('wins',word('dashboard.revelation'),word('dashboard.what_did_you_learn_today')),('application',word('dashboard.application'),word('dashboard.how_will_you_apply_this_in_your_life_and_l')),('challenges',word('dashboard.accountability'),word('dashboard.what_challenged_you_today'))] %}
         <div class="field">
           <label class="f" for="{{ key }}">{{ label }} · {{ prompt }}</label>
           <textarea id="{{ key }}" name="{{ key }}" rows="3" required maxlength="4000">{{ (d.review[key] or '') if d.review else '' }}</textarea>
         </div>
       {% endfor %}
-      <p class="dim" style="margin-bottom:16px">{{ c('dashboard.only_you_and_your_plan_owner_can_read_thes') }}</p>
+      <p class="dim" style="margin-bottom:16px">{{ word('dashboard.only_you_and_your_plan_owner_can_read_thes') }}</p>
       <div style="display:flex;gap:14px;align-items:end;flex-wrap:wrap">
         <div class="field" style="margin:0;min-width:180px">
-          <label class="f">{{ c('dash.rate') }}</label>
+          <label class="f">{{ word('dash.rate') }}</label>
           <select name="rating">
             <option value="">—</option>
-            {% for n,lab in [(5,c('dashboard.5_excellent')),(4,c('dashboard.4_strong')),(3,c('dashboard.3_steady')),(2,c('dashboard.2_rough')),(1,c('dashboard.1_barely'))] %}
-              <option value="{{ n }}" {{ 'selected' if d.review and d.review['rating']|string == n|string }}>{{ lab }}</option>
+            {% for n,lab in [(5,'dashboard.5_excellent'),(4,'dashboard.4_strong'),(3,'dashboard.3_steady'),(2,'dashboard.2_rough'),(1,'dashboard.1_barely')] %}
+              <option value="{{ n }}" {{ option_word(lab) }} {{ 'selected' if d.review and d.review['rating']|string == n|string }}>{{ c(lab) }}</option>
             {% endfor %}
           </select>
         </div>
-        <button class="btn gold">{{ c('dash.btn_update') if d.has_review else c('dash.btn_submit') }}</button>
+        <button class="btn gold">{{ word('dash.btn_update') if d.has_review else word('dash.btn_submit') }}</button>
       </div>
     </form>
   </div>

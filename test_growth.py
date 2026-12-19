@@ -125,5 +125,27 @@ class GrowthFlow(unittest.TestCase):
         for phrase in (b"Reflect on this", b"New activity", b"Revised"):
             self.assertIn(phrase,page)
         self.assertIn(b"Private revelation",self.member.get("/review").data)
+        # The visual editor is owner-only. Preview data never comes from a mentee.
+        from visual_editor import PREVIEWS
+        self.assertNotIn(b'data-word=',self.member.get("/dashboard").data)
+        for page in PREVIEWS:
+            preview = self.owner.get("/admin/preview/"+page)
+            self.assertEqual(preview.status_code,200)
+            self.assertIn(b'id="pencil"',preview.data)
+            self.assertNotIn(b"Private revelation",preview.data)
+            self.assertEqual(self.member.get("/admin/preview/"+page).status_code,302)
+        edits = {key:dict(before="What did you learn today?",value="What surprised you?"),
+                 "plan_title:1":dict(before="Revised",value="New name")}
+        self.assertEqual(self.member.post("/admin/wording",json=edits).status_code,302)
+        self.assertEqual(self.owner.post("/admin/wording",json=edits).status_code,200)
+        page = self.member.get("/dashboard").data
+        self.assertIn(b"What surprised you?",page)
+        self.assertIn(b"New name",page)
+        edits["plan_title:1"] = dict(before="New name",value="Conflicted")
+        self.assertEqual(self.owner.post("/admin/wording",json=edits).status_code,409)
+        self.assertNotIn(b"Conflicted",self.member.get("/dashboard").data)
+        self.assertEqual(self.owner.post("/admin/wording",json={"reviews:1":edits[key]}).status_code,400)
+        self.assertEqual(self.owner.post("/admin/wording",json=edits,
+                         headers={"Sec-Fetch-Site":"cross-site"}).status_code,403)
         db.execute("UPDATE plans SET start_date=current_date::text WHERE id=2")
         self.assertIn(b"Future",self.member.get("/dashboard").data)

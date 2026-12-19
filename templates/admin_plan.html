@@ -2,14 +2,14 @@
 {% block title %}{{ plan['title'] }} {{ c('admin_plan.admin') }}{% endblock %}
 {% block body %}
 <div class="wrap" style="padding-top:34px">
-  <a href="{{ url_for('admin_home') }}" style="font-size:12.5px;color:var(--muted);text-decoration:none">{{ c('admin_plan.all_plans') }}</a>
+  <a href="{{ url_for('admin_home') }}" style="font-size:12.5px;color:var(--muted);text-decoration:none">{{ word('admin_plan.all_plans') }}</a>
 
   <div style="display:flex;justify-content:space-between;align-items:end;gap:16px;margin-top:14px;flex-wrap:wrap">
     <div>
-      <div class="eyebrow">{{ plan['season_label'] or c('admin_plan.growth_plan') }}</div>
-      <h1 class="serif page-h">{{ plan['title'] }}</h1>
+      <div class="eyebrow">{{ content_word('plan_label',plan.id,plan.season_label) or word('admin_plan.growth_plan') }}</div>
+      <h1 class="serif page-h">{{ content_word('plan_title', plan.id, plan['title']) }}</h1>
       <div class="dim" style="font-size:12.5px;margin-top:6px">
-        {{ items|length }} {{ c('admin_plan.items') }} {{ assigned|length }} {{ c('admin_plan.assigned') }}
+        {{ items|length }} {{ word('admin_plan.items') }} {{ assigned|length }} {{ word('admin_plan.assigned') }}
         {% if plan['start_date'] %} · {{ plan['start_date'] }}{% endif %}
         {% if plan['end_date'] %} → {{ plan['end_date'] }}{% endif %}
       </div>
@@ -21,57 +21,57 @@
             data-title="{{ c('admin_plan.end_this_plan') if plan['status']=='active' else c('admin_plan.reopen_plan') }}"
             data-ok="{{ c('admin_plan.end_plan') if plan['status']=='active' else c('admin_plan.reopen') }}">
         <input type="hidden" name="status" value="{{ 'archived' if plan['status']=='active' else 'active' }}">
-        <button class="btn sm ghost">{{ c('admin_plan.end_plan') if plan['status']=='active' else c('admin_plan.reopen') }}</button>
+        <button class="btn sm ghost">{{ word('admin_plan.end_plan') if plan['status']=='active' else word('admin_plan.reopen') }}</button>
       </form>
       <form method="post" action="{{ url_for('delete_plan', plan_id=plan['id']) }}" data-confirm="{{ c('admin_plan.delete_this_plan_permanently_all_its_days_') }}" data-title="{{ c('admin_plan.delete_plan') }}" data-ok="{{ c('admin_plan.delete_forever') }}">
-        <button class="btn sm ghost" style="border-color:rgba(212,103,74,.45);color:#f0a48c">{{ c('admin_plan.delete_plan18') }}</button>
+        <button class="btn sm ghost" style="border-color:rgba(212,103,74,.45);color:#f0a48c">{{ word('admin_plan.delete_plan18') }}</button>
       </form>
     </div>
   </div>
 
   <details class="card pad edit-content">
-    <summary>{{ c('admin_plan.edit_plan_wording_and_daily_questions') }}</summary>
+    <summary>{{ word('admin_plan.edit_plan_wording_and_daily_questions') }}</summary>
     <form method="post" action="{{ url_for('edit_content', plan_id=plan.id) }}">
-      {% for key,label in [('title',c('admin_plan.title')),('season_label',c('admin_plan.plan_label')),('subtitle',c('admin_plan.subtitle')),('description',c('admin_plan.description'))] %}
-      <label>{{ label }}<textarea rows="2" name="{{ key }}" {{ 'required' if key=='title' }}>{{ plan[key] or '' }}</textarea></label>
+      {% for key,label in [('title',word('admin_plan.title')),('season_label',word('admin_plan.plan_label')),('subtitle',word('admin_plan.subtitle')),('description',word('admin_plan.description'))] %}
+      <label>{{ label }}<textarea rows="2" name="{{ key }}" data-sync-word="plan_{{ 'label' if key=='season_label' else key }}:{{ plan.id }}" {{ 'required' if key=='title' }}>{{ plan[key] or '' }}</textarea></label>
       {% endfor %}
-      {% for q in questions %}<label>{{ c('controls.day') }} {{ q.day }}<input name="prompt_{{ q.day }}" maxlength="500" value="{{ q.question }}"></label>{% endfor %}
+      {% for q in questions %}<label>{{ word('controls.day') }} {{ q.day }}<input name="prompt_{{ q.day }}" data-sync-word="question:{{ plan.id }}:{{ q.day }}" maxlength="500" value="{{ q.question }}"></label>{% endfor %}
       <div class="row two">
-        <label>{{ c('admin_plan.day_for_a_new_question') }}<input type="number" min="1" max="366" name="day"></label>
-        <label>{{ c('admin_plan.new_review_question') }}<input name="question" maxlength="500"></label>
+        <label>{{ word('admin_plan.day_for_a_new_question') }}<input type="number" min="1" max="366" name="day"></label>
+        <label>{{ word('admin_plan.new_review_question') }}<input name="question" maxlength="500"></label>
       </div>
-      <button class="btn gold sm">{{ c('admin_plan.save_plan_wording') }}</button>
+      <button class="btn gold sm">{{ word('admin_plan.save_plan_wording') }}</button>
     </form>
   </details>
   <div class="split">
     <!-- add item -->
     <div>
       <div class="card pad" style="margin-top:26px">
-        <h2 class="serif" style="font-size:19px;margin-bottom:18px">{{ c('admin_plan.add_to_the_plan') }}</h2>
+        <h2 class="serif" style="font-size:19px;margin-bottom:18px">{{ word('admin_plan.add_to_the_plan') }}</h2>
         <form method="post" action="{{ url_for('add_item', plan_id=plan['id']) }}">
           <div class="row two">
             <div class="field">
-              <label class="f">{{ c('admin_plan.type') }}</label>
+              <label class="f">{{ word('admin_plan.type') }}</label>
               <select name="kind" required>
-                {% for k, meta in kinds.items() %}<option value="{{ k }}">{{ meta.icon }} {{ c('kinds.' ~ k) }}</option>{% endfor %}
+                {% for k, meta in kinds.items() %}<option value="{{ k }}" {{ option_word('kinds.' ~ k) }}>{{ meta.icon }} {{ c('kinds.' ~ k) }}</option>{% endfor %}
               </select>
             </div>
-            <div class="field"><label class="f">{{ c('admin_plan.day_of_plan') }}</label><input type="number" name="day" min="1" value="1"></div>
+            <div class="field"><label class="f">{{ word('admin_plan.day_of_plan') }}</label><input type="number" name="day" min="1" value="1"></div>
           </div>
-          <div class="field"><label class="f">{{ c('admin_plan.title') }}</label><input name="title" required placeholder="{{ c('admin_plan.spiritual_leadership') }}"></div>
+          <div class="field"><label class="f">{{ word('admin_plan.title') }}</label><input name="title" required {{ placeholder('admin_plan.spiritual_leadership') }}></div>
           <div class="row two">
-            <div class="field"><label class="f">{{ c('admin_plan.author_speaker') }}</label><input name="source" placeholder="{{ c('admin_plan.j_oswald_sanders') }}"></div>
-            <div class="field"><label class="f">{{ c('admin_plan.link_optional') }}</label><input name="url" placeholder="{{ c('admin_plan.https') }}"></div>
+            <div class="field"><label class="f">{{ word('admin_plan.author_speaker') }}</label><input name="source" {{ placeholder('admin_plan.j_oswald_sanders') }}></div>
+            <div class="field"><label class="f">{{ word('admin_plan.link_optional') }}</label><input name="url" {{ placeholder('admin_plan.https') }}></div>
           </div>
           <div class="field">
-            <label class="f">{{ c('admin_plan.instruction_for_the_member') }}</label>
-            <textarea name="note" rows="2" placeholder="{{ c('admin_plan.read_one_chapter_per_week_and_journal_a_se') }}"></textarea>
+            <label class="f">{{ word('admin_plan.instruction_for_the_member') }}</label>
+            <textarea name="note" rows="2" {{ placeholder('admin_plan.read_one_chapter_per_week_and_journal_a_se') }}></textarea>
           </div>
-          <button class="btn gold">{{ c('admin_plan.add_item') }}</button>
+          <button class="btn gold">{{ word('admin_plan.add_item') }}</button>
         </form>
       </div>
 
-      <h2 class="serif" style="font-size:19px;margin:30px 0 14px">{{ c('admin_plan.current_items') }} {{ items|length }}</h2>
+      <h2 class="serif" style="font-size:19px;margin:30px 0 14px">{{ word('admin_plan.current_items') }} {{ items|length }}</h2>
       {% for it in items %}
         <div class="item">
           <div style="flex:0 0 auto;width:36px;height:36px;border-radius:10px;display:grid;place-items:center;
@@ -80,30 +80,30 @@
           </div>
           <div class="body">
             <div style="display:flex;gap:9px;align-items:center;flex-wrap:wrap">
-              <span class="t">{{ it['title'] }}</span>
-              <span class="pill">{{ c('controls.day') }} {{ it['day'] or it['week'] }}</span>
+              <span class="t">{{ content_word('activity_title',it.id,it.title) }}</span>
+              <span class="pill">{{ word('controls.day') }} {{ it['day'] or it['week'] }}</span>
             </div>
-            {% if it['source'] %}<div class="meta">{{ it['source'] }}</div>{% endif %}
-            {% if it['note'] %}<div class="note">{{ it['note'] }}</div>{% endif %}
+            {% if it['source'] %}<div class="meta">{{ content_word('activity_source',it.id,it.source) }}</div>{% endif %}
+            {% if it['note'] %}<div class="note">{{ content_word('activity_note',it.id,it.note) }}</div>{% endif %}
             <details class="edit-content">
-              <summary>{{ c('admin_plan.edit_activity') }}</summary>
+              <summary>{{ word('admin_plan.edit_activity') }}</summary>
               <form method="post" action="{{ url_for('edit_content',plan_id=plan.id) }}">
                 <input type="hidden" name="item" value="{{ it.id }}">
-                <label>{{ c('admin_plan.title') }}<input required name="title" maxlength="200" value="{{ it.title }}"></label>
-                <label>{{ c('admin_plan.author_or_speaker') }}<input name="source" maxlength="300" value="{{ it.source or '' }}"></label>
-                <label>{{ c('admin_plan.instructions') }}<textarea name="note" maxlength="1000">{{ it.note or '' }}</textarea></label>
-                <label>{{ c('admin_plan.resource_link') }}<input type="url" name="url" value="{{ it.url or '' }}"></label>
-                <button class="btn gold sm">{{ c('admin_plan.save_activity') }}</button>
+                <label>{{ word('admin_plan.title') }}<input required name="title" data-sync-word="activity_title:{{ it.id }}" maxlength="200" value="{{ it.title }}"></label>
+                <label>{{ word('admin_plan.author_or_speaker') }}<input name="source" data-sync-word="activity_source:{{ it.id }}" maxlength="300" value="{{ it.source or '' }}"></label>
+                <label>{{ word('admin_plan.instructions') }}<textarea name="note" data-sync-word="activity_note:{{ it.id }}" maxlength="1000">{{ it.note or '' }}</textarea></label>
+                <label>{{ word('admin_plan.resource_link') }}<input type="url" name="url" value="{{ it.url or '' }}"></label>
+                <button class="btn gold sm">{{ word('admin_plan.save_activity') }}</button>
               </form>
             </details>
           </div>
           <form method="post" action="{{ url_for('delete_item', item_id=it['id']) }}"
                 data-confirm="{{ c('admin_plan.remove_this_item_member_ticks_on_it_will_g') }}" data-title="{{ c('admin_plan.remove_item') }}" data-ok="{{ c('admin_plan.remove') }}">
-            <button class="btn danger sm">{{ c('admin_plan.remove') }}</button>
+            <button class="btn danger sm">{{ word('admin_plan.remove') }}</button>
           </form>
         </div>
       {% else %}
-        <div class="card empty"><div class="big">📚</div><p class="sub" style="margin:0">{{ c('admin_plan.nothing_in_this_plan_yet') }}</p></div>
+        <div class="card empty"><div class="big">📚</div><p class="sub" style="margin:0">{{ word('admin_plan.nothing_in_this_plan_yet') }}</p></div>
       {% endfor %}
     </div>
 
@@ -111,11 +111,11 @@
     <div>
       <div class="card pad" style="margin-top:26px">
         {% if questions %}
-        <h2 class="serif">{{ c('admin_plan.daily_reviews') }}</h2>
-        {% for q in questions %}<p style="margin:12px 0"><b>{{ c('controls.day') }} {{ q.day }}</b> · {{ q.question }}</p>{% endfor %}
+        <h2 class="serif">{{ word('admin_plan.daily_reviews') }}</h2>
+        {% for q in questions %}<p style="margin:12px 0"><b>{{ word('controls.day') }} {{ q.day }}</b> · {{ content_word('question',plan.id,q.question,q.day) }}</p>{% endfor %}
         <hr style="border:0;border-top:1px solid var(--line);margin:22px 0">
         {% endif %}
-        <h2 class="serif" style="font-size:19px;margin-bottom:16px">{{ c('admin_plan.who_s_on_this_plan') }}</h2>
+        <h2 class="serif" style="font-size:19px;margin-bottom:16px">{{ word('admin_plan.who_s_on_this_plan') }}</h2>
         <form method="post" action="{{ url_for('assign_members', plan_id=plan['id']) }}">
           {% set assigned_ids = assigned|map(attribute='id')|list %}
           <div style="display:grid;gap:11px">
@@ -127,11 +127,11 @@
               </label>
             {% endfor %}
           </div>
-          <button class="btn sm ghost" style="margin-top:16px;width:100%">{{ c('admin_plan.update_roster') }}</button>
+          <button class="btn sm ghost" style="margin-top:16px;width:100%">{{ word('admin_plan.update_roster') }}</button>
         </form>
       </div>
 
-      <h2 class="serif" style="font-size:19px;margin:30px 0 14px">{{ c('admin_plan.member_progress') }}</h2>
+      <h2 class="serif" style="font-size:19px;margin:30px 0 14px">{{ word('admin_plan.member_progress') }}</h2>
       {% for pm in per_member %}
         <div class="card pad" style="padding:18px;margin-bottom:10px">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:10px">
@@ -147,7 +147,7 @@
           </div>
         </div>
       {% else %}
-        <div class="card empty" style="padding:30px"><p class="sub" style="margin:0">{{ c('admin_plan.no_one_assigned_yet') }}</p></div>
+        <div class="card empty" style="padding:30px"><p class="sub" style="margin:0">{{ word('admin_plan.no_one_assigned_yet') }}</p></div>
       {% endfor %}
     </div>
   </div>

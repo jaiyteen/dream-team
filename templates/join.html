@@ -9,46 +9,46 @@
   {% if not valid %}
     <div class="card pad" style="text-align:center;padding:38px 30px">
       <div style="font-size:34px;margin-bottom:14px">🍂</div>
-      <h1 class="serif" style="font-size:26px;margin-bottom:8px">{{ c('join.invalid_h') }}</h1>
-      <p class="sub" style="font-size:14px;margin:0 auto;max-width:36ch">{{ c('join.invalid_p') }}</p>
-      <a class="btn ghost" style="margin-top:22px" href="{{ url_for('landing') }}">{{ c('join.invalid_btn') }}</a>
+      <h1 class="serif" style="font-size:26px;margin-bottom:8px">{{ word('join.invalid_h') }}</h1>
+      <p class="sub" style="font-size:14px;margin:0 auto;max-width:36ch">{{ word('join.invalid_p') }}</p>
+      <a class="btn ghost" style="margin-top:22px" href="{{ url_for('landing') }}">{{ word('join.invalid_btn') }}</a>
     </div>
   {% else %}
     <div class="card pad" style="padding:34px 32px">
-      <div class="eyebrow">{{ c('join.eyebrow') }}</div>
-      <h1 class="serif" style="font-size:30px;margin:12px 0 6px">{{ c('join.h') }}</h1>
+      <div class="eyebrow">{{ word('join.eyebrow') }}</div>
+      <h1 class="serif" style="font-size:30px;margin:12px 0 6px">{{ word('join.h') }}</h1>
       <p class="sub" style="font-size:14px;margin:0 0 6px">
-        {% if plan %}{{ c('join.placed_before') }} <b style="color:var(--gold-lite)">{{ plan['title'] }}</b> {{ c('join.placed_after') }}{% endif %}
+        {% if plan %}{{ word('join.placed_before') }} <b style="color:var(--gold-lite)">{{ plan['title'] }}</b> {{ word('join.placed_after') }}{% endif %}
       </p>
       <p class="dim" style="font-size:12.5px;margin:0 0 24px">
-        {{ c('join.once') }}
+        {{ word('join.once') }}
       </p>
 
       <form method="post" action="{{ url_for('register') }}">
         <input type="hidden" name="invite" value="{{ token }}">
         <div class="field">
-          <label class="f">{{ c('join.name_label') }}</label>
-          <input name="name" required placeholder="{{ c('join.grace_adeyemi') }}" autocomplete="name">
+          <label class="f">{{ word('join.name_label') }}</label>
+          <input name="name" required {{ placeholder('join.grace_adeyemi') }} autocomplete="name">
         </div>
         <div class="field">
-          <label class="f">{{ c('join.email_label') }}</label>
+          <label class="f">{{ word('join.email_label') }}</label>
           <input type="email" name="email" required value="{{ email }}"
                  readonly style="opacity:.75;cursor:not-allowed">
-          <div class="dim" style="font-size:11.5px;margin-top:6px">{{ c('join.email_hint') }}</div>
+          <div class="dim" style="font-size:11.5px;margin-top:6px">{{ word('join.email_hint') }}</div>
         </div>
         <div class="field">
-          <label class="f">{{ c('join.pw_label') }}</label>
+          <label class="f">{{ word('join.pw_label') }}</label>
           <div class="pw">
             <input type="password" name="password" required minlength="6"
-                   placeholder="{{ c('join.at_least_6_characters') }}" autocomplete="new-password">
-            <button type="button" class="pw-btn">{{ c('controls.show') }}</button>
+                   {{ placeholder('join.at_least_6_characters') }} autocomplete="new-password">
+            <button type="button" class="pw-btn">{{ word('controls.show') }}</button>
           </div>
         </div>
-        <button class="btn gold" style="width:100%;margin-top:6px">{{ c('join.btn') }}</button>
+        <button class="btn gold" style="width:100%;margin-top:6px">{{ word('join.btn') }}</button>
       </form>
     </div>
     <p style="text-align:center;font-size:12px;color:#55657d;margin-top:18px">
-      {{ c('join.claimed') }} <a href="{{ url_for('landing') }}" style="color:var(--gold)">{{ c('join.log_in') }}</a>
+      {{ word('join.claimed') }} <a href="{{ url_for('landing') }}" style="color:var(--gold)">{{ word('join.log_in') }}</a>
     </p>
   {% endif %}
 </div>

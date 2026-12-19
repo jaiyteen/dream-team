@@ -2,76 +2,76 @@
 {% block title %}{{ c('review.review_dream_team') }}{% endblock %}
 {% block body %}
 <div class="wrap" style="padding-top:34px">
-  <div class="eyebrow">{{ c('review.eyebrow') }}</div>
-  <h1 class="serif page-h">{{ c('review.my_journal') }}</h1>
+  <div class="eyebrow">{{ word('review.eyebrow') }}</div>
+  <h1 class="serif page-h">{{ word('review.my_journal') }}</h1>
   <p class="sub" style="max-width:56ch;margin-bottom:30px">
-    {{ c('review.your_reflections_and_feedback_are_visible_') }}
+    {{ word('review.your_reflections_and_feedback_are_visible_') }}
   </p>
 
-  <div class="quick"><a class="btn ghost sm" href="{{ url_for('history') }}">{{ c('review.catch_up') }}</a></div>
+  <div class="quick"><a class="btn ghost sm" href="{{ url_for('history') }}">{{ word('review.catch_up') }}</a></div>
   <div class="split">
     <div class="card pad" style="padding:28px">
-      <h2 class="serif" style="font-size:20px;margin-bottom:5px">{{ c('review.new_h') }}</h2>
-      <p class="dim" style="font-size:13px;margin:0 0 20px">{{ c('review.new_sub') }}</p>
+      <h2 class="serif" style="font-size:20px;margin-bottom:5px">{{ word('review.new_h') }}</h2>
+      <p class="dim" style="font-size:13px;margin:0 0 20px">{{ word('review.new_sub') }}</p>
 
       {% if not plans %}
         <div class="empty" style="padding:26px">
           <div class="big">📓</div>
-          {{ c('review.empty') }}
+          {{ word('review.empty') }}
         </div>
       {% else %}
       <form method="post" action="{{ url_for('review') }}">
         <div class="row two">
           <div class="field">
-            <label class="f">{{ c('review.label_plan') }}</label>
+            <label class="f">{{ word('review.label_plan') }}</label>
             <select name="plan_id" required>
               {% for p in plans %}<option value="{{ p['id'] }}">{{ p['title'] }}</option>{% endfor %}
             </select>
           </div>
           <div class="field">
-            <label class="f">{{ c('review.label_week') }}</label>
-            <input type="number" name="week" min="1" max="52" placeholder="{{ c('review.e_g_3') }}">
+            <label class="f">{{ word('review.label_week') }}</label>
+            <input type="number" name="week" min="1" max="52" {{ placeholder('review.e_g_3') }}>
           </div>
         </div>
         <div class="field">
-          <label class="f">{{ c('review.label_wins') }}</label>
-          <textarea name="wins" rows="3" placeholder="{{ c('review.ph_wins') }}"></textarea>
+          <label class="f">{{ word('review.label_wins') }}</label>
+          <textarea name="wins" rows="3" {{ placeholder('review.ph_wins') }}></textarea>
         </div>
         <div class="field">
-          <label class="f">{{ c('review.label_friction') }}</label>
-          <textarea name="challenges" rows="3" placeholder="{{ c('review.ph_friction') }}"></textarea>
+          <label class="f">{{ word('review.label_friction') }}</label>
+          <textarea name="challenges" rows="3" {{ placeholder('review.ph_friction') }}></textarea>
         </div>
         <div class="field">
-          <label class="f">{{ c('review.label_rate') }}</label>
+          <label class="f">{{ word('review.label_rate') }}</label>
           <select name="rating">
             <option value="">—</option>
-            <option value="5">{{ c('review.5_excellent') }}</option>
-            <option value="4">{{ c('review.4_strong') }}</option>
-            <option value="3">{{ c('review.3_steady') }}</option>
-            <option value="2">{{ c('review.2_rough') }}</option>
-            <option value="1">{{ c('review.1_barely') }}</option>
+            <option value="5" {{ option_word('review.5_excellent') }}>{{ c('review.5_excellent') }}</option>
+            <option value="4" {{ option_word('review.4_strong') }}>{{ c('review.4_strong') }}</option>
+            <option value="3" {{ option_word('review.3_steady') }}>{{ c('review.3_steady') }}</option>
+            <option value="2" {{ option_word('review.2_rough') }}>{{ c('review.2_rough') }}</option>
+            <option value="1" {{ option_word('review.1_barely') }}>{{ c('review.1_barely') }}</option>
           </select>
         </div>
-        <button class="btn gold" style="width:100%">{{ c('review.btn') }}</button>
+        <button class="btn gold" style="width:100%">{{ word('review.btn') }}</button>
       </form>
       {% endif %}
     </div>
 
     <div>
       <h3 style="font-size:14px;margin-bottom:14px;color:var(--muted);text-transform:uppercase;letter-spacing:.1em;font-weight:700">
-        {{ c('review.entries') }} · {{ entries|length }}
+        {{ word('review.entries') }} · {{ entries|length }}
       </h3>
       {% if not entries %}
         <div class="card empty">
           <div class="big">🌾</div>
-          <p class="sub" style="font-size:14px;margin:0">{{ c('review.empty_entries') }}</p>
+          <p class="sub" style="font-size:14px;margin:0">{{ word('review.empty_entries') }}</p>
         </div>
       {% endif %}
       {% for e in entries %}
         <div id="review-{{ e.id }}" class="card pad" style="padding:20px;margin-bottom:12px">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
             <div style="font-weight:600;font-size:14px">{{ e['plan_title'] }}
-              {% if e.day %} {{ c('review.day') }} {{ e.day }}{% elif e['week'] %}<span class="pill" style="margin-left:7px">{{ c('review.week_pill') }} {{ e['week'] }}</span>{% endif %}
+              {% if e.day %} {{ word('review.day') }} {{ e.day }}{% elif e['week'] %}<span class="pill" style="margin-left:7px">{{ word('review.week_pill') }} {{ e['week'] }}</span>{% endif %}
             </div>
             <div class="dim" style="font-size:11.5px">{{ (e['created_at'] or '')[:10] }}</div>
           </div>
@@ -83,15 +83,15 @@
           {% if e.question %}<p class="notice">{{ e.question }}</p>{% endif %}
           {% if e['wins'] %}
             <div style="margin-top:10px;font-size:13.5px;padding-left:11px;border-left:2px solid rgba(63,158,116,.5)">
-              <b style="color:#8fe0bd;font-size:11px;letter-spacing:.08em;text-transform:uppercase">{{ c('review.tag_wins') }}</b>
+              <b style="color:#8fe0bd;font-size:11px;letter-spacing:.08em;text-transform:uppercase">{{ word('review.tag_wins') }}</b>
               <div style="color:var(--text-soft);margin-top:2px">{{ e['wins'] }}</div>
             </div>
           {% endif %}
-          {% if e.application %}<p class="notice">{{ c('review.application') }} {{ e.application }}</p>{% endif %}
-          {% if e.feedback %}<div class="flash notice"><b>{{ c('review.private_feedback') }}</b> · {{ e.feedback }}</div>{% endif %}
+          {% if e.application %}<p class="notice">{{ word('review.application') }} {{ e.application }}</p>{% endif %}
+          {% if e.feedback %}<div class="flash notice"><b>{{ word('review.private_feedback') }}</b> · {{ e.feedback }}</div>{% endif %}
           {% if e['challenges'] %}
             <div style="margin-top:9px;font-size:13.5px;padding-left:11px;border-left:2px solid rgba(212,103,74,.5)">
-              <b style="color:#f0a48c;font-size:11px;letter-spacing:.08em;text-transform:uppercase">{{ c('review.tag_friction') }}</b>
+              <b style="color:#f0a48c;font-size:11px;letter-spacing:.08em;text-transform:uppercase">{{ word('review.tag_friction') }}</b>
               <div style="color:var(--text-soft);margin-top:2px">{{ e['challenges'] }}</div>
             </div>
           {% endif %}
