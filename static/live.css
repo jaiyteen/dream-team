@@ -1,0 +1,30 @@
+body header.top{position:sticky;top:0;z-index:60;overflow:visible}
+body .top .top-in{flex-wrap:nowrap;gap:10px}
+body .top .nav{margin-left:auto;width:auto;flex-wrap:nowrap}
+#more{position:relative}
+#more summary{position:relative;list-style:none;display:grid;place-items:center;width:40px;height:42px;font-size:21px;cursor:pointer;color:var(--gold-lite)}
+#more summary::-webkit-details-marker{display:none}
+#more i{position:absolute;right:1px;top:2px;width:9px;height:9px;background:var(--green);border-radius:50%}
+.drawer{position:absolute;right:0;top:100%;width:min(82vw,280px);max-height:75dvh;overflow:auto;background:var(--surface);border:1px solid var(--line);box-shadow:0 14px 48px #0008;padding:10px;border-radius:18px}
+.drawer a,.drawer strong{display:block;text-decoration:none;color:var(--text);padding:13px;overflow-wrap:anywhere}
+.drawer strong{color:var(--gold-lite);border-bottom:1px solid var(--line)}
+.drawer a:hover{background:var(--surface-2);border-radius:10px}
+.updates,.people{display:flex;flex-wrap:wrap;gap:8px}
+.alert-link{background:#204038;color:#a9f2d5;padding:8px 14px;border-radius:20px;font-size:13px;margin-top:12px;text-decoration:none}
+body .personal{max-width:680px;padding-top:32px}
+.stack{display:grid;gap:18px;grid-template-columns:minmax(0,1fr)}
+.stack input{display:block;margin-top:8px;max-width:100%}
+.portrait{vertical-align:middle;border-radius:50%;object-fit:cover}
+.people{margin:16px 0 24px}
+#thread{max-height:44dvh;overflow:auto;display:flex;flex-direction:column;gap:10px;margin:16px 0;padding:8px 4px}
+.bubble{white-space:pre-wrap;overflow-wrap:anywhere;align-self:flex-start;max-width:83%;background:#22304a;padding:12px 16px;line-height:1.5;border-radius:16px 16px 16px 3px}
+.bubble.mine{align-self:flex-end;background:#543328;border-radius:16px 16px 3px}
+.bubble small{display:block;margin-top:6px;opacity:.75;font-size:11px}
+@media(max-width:850px){
+ body .top .brand>span:last-child,.desktop-admin{display:none}
+ body .top .top-in{min-height:58px;padding:6px 10px;gap:4px}
+ body .top .nav{flex:1;justify-content:space-evenly;gap:0}
+ body .top .nav a{font-size:clamp(11px,3.25vw,14px);padding:12px 4px;white-space:nowrap}
+ body .top .mark img,body .top .mark{width:29px;height:29px}
+ #more summary{width:32px}
+}

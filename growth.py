@@ -7,34 +7,37 @@ def timeline(db, user_id, plan_id=None):
     """One row per assigned day with activities or a custom reflection."""
     rows = db.execute("""
         WITH assigned AS (
-          SELECT p.id, p.title, p.end_date, a.assigned_at::date AS joined,
+          SELECT a.user_id,p.id, p.title, p.end_date, a.assigned_at::date AS joined,
                  coalesce(nullif(p.start_date,'')::date,a.assigned_at::date) AS start
           FROM assignments a JOIN plans p ON p.id=a.plan_id
-          WHERE a.user_id=%s AND p.status='active'
+          JOIN users u ON u.id=a.user_id AND u.active=1
+          WHERE (%s::int IS NULL OR a.user_id=%s) AND p.status='active'
             AND (%s::int IS NULL OR p.id=%s)
         ), days AS (
           SELECT i.plan_id, coalesce(i.day,i.week,1) AS day FROM items i JOIN assigned a ON a.id=i.plan_id
           UNION SELECT q.plan_id,q.day FROM daily_questions q JOIN assigned a ON a.id=q.plan_id
         ), ticks AS (
-          SELECT i.plan_id,coalesce(i.day,i.week,1) AS day,count(*) AS total,
+          SELECT a.user_id,i.plan_id,coalesce(i.day,i.week,1) AS day,count(*) AS total,
                  count(*) FILTER (WHERE t.done=1) AS done,
                  max(t.completed_at::date) FILTER (WHERE t.done=1) AS last_tick
           FROM items i JOIN assigned a ON a.id=i.plan_id
-          LEFT JOIN progress t ON t.item_id=i.id AND t.user_id=%s
-          GROUP BY 1,2
+          LEFT JOIN progress t ON t.item_id=i.id AND t.user_id=a.user_id
+          GROUP BY 1,2,3
         ), reflections AS (
-          SELECT r.plan_id,r.day,min(r.created_at::date) AS submitted
+          SELECT r.user_id,r.plan_id,r.day,min(r.created_at::date) AS submitted
           FROM reviews r JOIN assigned a ON a.id=r.plan_id
-          WHERE r.user_id=%s AND r.day IS NOT NULL GROUP BY 1,2
+          WHERE r.user_id=a.user_id AND r.day IS NOT NULL
+            AND r.wins ~ '[^[:space:]]' AND r.application ~ '[^[:space:]]'
+            AND r.challenges ~ '[^[:space:]]'  GROUP BY 1,2,3
         )
-        SELECT a.id AS plan_id,a.title,d.day,a.start+d.day-1 AS due,
+        SELECT a.user_id,a.id AS plan_id,a.title,d.day,a.start+d.day-1 AS due,
                coalesce(t.total,0) AS total,coalesce(t.done,0) AS done,t.last_tick,r.submitted
         FROM days d JOIN assigned a ON a.id=d.plan_id
-        LEFT JOIN ticks t USING(plan_id,day)
-        LEFT JOIN reflections r USING(plan_id,day)
+        LEFT JOIN ticks t ON t.plan_id=d.plan_id AND t.day=d.day AND t.user_id=a.user_id
+        LEFT JOIN reflections r ON r.plan_id=d.plan_id AND r.day=d.day AND r.user_id=a.user_id
         WHERE a.start+d.day-1 BETWEEN a.joined AND least(current_date, nullif(a.end_date,'')::date)
         ORDER BY due DESC, a.id DESC
-    """, (user_id, plan_id, plan_id, user_id, user_id)).fetchall()
+    """, (user_id, user_id, plan_id, plan_id)).fetchall()
     for row in rows:
         row["status"] = completion(row, date.today())
     return rows

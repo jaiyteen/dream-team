@@ -26,7 +26,7 @@
     kind.onchange = () => {
       row.querySelector('.title').placeholder = ({
         prayer: uiWords.prayerHint, meditation: uiWords.meditationHint,
-        bible: uiWords.bibleHint, audio: uiWords.audioHint,
+        bible: uiWords.bibleHint, audio: uiWords.audioHint, video: uiWords.videoHint,
         book: uiWords.bookHint, activity: uiWords.activityHint
       })[kind.value];
     };

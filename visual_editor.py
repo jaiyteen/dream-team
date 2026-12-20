@@ -9,7 +9,7 @@ PREVIEWS = {
     "reset": "Reset password",
     "dashboard": "Today",
     "plan": "Full plan",
-    "team": "Team board",
+    "team": "Leaderboard",
     "review": "Journal",
     "history": "Catch up",
     "hub": "Growth tools",
@@ -90,8 +90,8 @@ def sample_page(page, kinds):
         view=dict(plan=plan, pct=50, done=1, total=2, weeks={1:tasks},
                   by_kind={task["kind"]:dict(done=task["done"], total=1) for task in tasks}),
         available=[1], review_count=0, plans=[plan], entries=[], goals=[], posts=[],
-        rows=[row], me=dict(logged_today=False),
-        data=dict(total_members=5, today_logged=2, today_str=today.isoformat()),
+        rows=[row], me=dict(logged_today=False,rank=2,pct=60,opt_in=True),
+        data=dict(participants=5,total_members=5, today_logged=2, today_str=today.isoformat()),
     )
 
 

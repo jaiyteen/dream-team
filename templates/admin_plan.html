@@ -142,6 +142,7 @@
           <div class="dim" style="font-size:11.5px;margin-top:8px">
             {{ pm.view.done }} / {{ pm.view.total }} ·
             📖 {{ pm.view.by_kind.get('book',{}).get('done',0) }}/{{ pm.view.by_kind.get('book',{}).get('total',0) }}
+            🎬 {{ pm.view.by_kind.get('video',{}).get('done',0) }}/{{ pm.view.by_kind.get('video',{}).get('total',0) }}
             🎧 {{ pm.view.by_kind.get('audio',{}).get('done',0) }}/{{ pm.view.by_kind.get('audio',{}).get('total',0) }}
             ✅ {{ pm.view.by_kind.get('activity',{}).get('done',0) }}/{{ pm.view.by_kind.get('activity',{}).get('total',0) }}
           </div>

@@ -8,7 +8,8 @@
     {{ word('review.your_reflections_and_feedback_are_visible_') }}
   </p>
 
-  <div class="quick"><a class="btn ghost sm" href="{{ url_for('history') }}">{{ word('review.catch_up') }}</a></div>
+  <p class="notice">{{ word('live.journal') }}</p>
+  <div class="quick"><a class="btn gold sm" href="{{ url_for('dashboard') }}">{{ word('live.today') }}</a><a class="btn ghost sm" href="{{ url_for('history') }}">{{ word('review.catch_up') }}</a></div>
   <div class="split">
     <div class="card pad" style="padding:28px">
       <h2 class="serif" style="font-size:20px;margin-bottom:5px">{{ word('review.new_h') }}</h2>
@@ -83,7 +84,7 @@
           {% if e.question %}<p class="notice">{{ e.question }}</p>{% endif %}
           {% if e['wins'] %}
             <div style="margin-top:10px;font-size:13.5px;padding-left:11px;border-left:2px solid rgba(63,158,116,.5)">
-              <b style="color:#8fe0bd;font-size:11px;letter-spacing:.08em;text-transform:uppercase">{{ word('review.tag_wins') }}</b>
+              <b style="color:#8fe0bd;font-size:11px;letter-spacing:.08em;text-transform:uppercase">{{ word('dashboard.revelation' if e.day else 'review.tag_wins') }}</b>
               <div style="color:var(--text-soft);margin-top:2px">{{ e['wins'] }}</div>
             </div>
           {% endif %}
@@ -91,7 +92,7 @@
           {% if e.feedback %}<div class="flash notice"><b>{{ word('review.private_feedback') }}</b> · {{ e.feedback }}</div>{% endif %}
           {% if e['challenges'] %}
             <div style="margin-top:9px;font-size:13.5px;padding-left:11px;border-left:2px solid rgba(212,103,74,.5)">
-              <b style="color:#f0a48c;font-size:11px;letter-spacing:.08em;text-transform:uppercase">{{ word('review.tag_friction') }}</b>
+              <b style="color:#f0a48c;font-size:11px;letter-spacing:.08em;text-transform:uppercase">{{ word('dashboard.accountability' if e.day else 'review.tag_friction') }}</b>
               <div style="color:var(--text-soft);margin-top:2px">{{ e['challenges'] }}</div>
             </div>
           {% endif %}

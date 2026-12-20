@@ -3,12 +3,14 @@
 {% block body %}
 <div class="wrap" style="padding-top:30px">
 
+<div id="news">
 <div class="quick">
   <a class="btn ghost sm" href="{{ url_for('history') }}">{{ word('dashboard.catch_up_history') }}</a>
   <a class="btn ghost sm" href="{{ url_for('hub') }}#prayer">{{ word('dashboard.prayer_timer') }}</a>
   {% if reply %}<a class="btn gold sm" href="{{ url_for('review') }}#review-{{ reply.id }}">{{ word('dashboard.private_feedback') }}</a>{% endif %}
 </div>
 {% if notice %}<div class="card pad notice" style="margin-bottom:22px"><div class="eyebrow">{{ word('dashboard.team_announcement') }} {{ notice.posted }}</div>{{ content_word('post',notice.id,notice.body) }}</div>{% endif %}
+</div>
 {% if not today %}
   <div class="card empty">
     <div class="big">🌱</div>
@@ -38,7 +40,8 @@
 
   {% if selected %}
   {% set percent = ((d.done + (1 if d.has_review else 0))*100/(d.total+1))|int %}
-  <div class="quick"><strong id="daily-percent">{{ percent }}%</strong><span id="daily-count">{{ d.done }}/{{ d.total }} {{ word('controls.activities') }}</span> {{ word('dashboard.review') }} {{ word('controls.submitted') if d.has_review else word('controls.pending') }}</div>
+  <div id="news">
+<div class="quick"><strong id="daily-percent">{{ percent }}%</strong><span id="daily-count">{{ d.done }}/{{ d.total }} {{ word('controls.activities') }}</span> {{ word('dashboard.review') }} {{ word('controls.submitted') if d.has_review else word('controls.pending') }}</div>
   <div class="bar"><i id="daily-bar" style="width:{{ percent }}%"></i></div>
   {% endif %}
   <!-- ══ SEVEN-DAY STRIP ══ -->
@@ -98,6 +101,9 @@
           {% if it.kind=='prayer' %}<a class="lnk" href="{{ url_for('hub') }}#prayer">{{ word('dashboard.open_prayer_timer') }}</a>{% endif %}
           {% if it['source'] %}<div class="task-meta">{{ content_word('activity_source',it.id,it.source) }}</div>{% endif %}
           {% if it['note'] %}<div class="task-note">{{ content_word('activity_note',it.id,it.note) }}</div>{% endif %}
+          {% if it.kind=='video' and it.url and it.url.split('?')[0].lower().endswith(('.mp4','.webm')) and it.url.startswith('https://') %}
+            <video controls playsinline preload="none" style="width:100%;max-width:560px;display:block" src="{{ it.url }}"></video>
+          {% endif %}
           {% if it['url'] %}<a class="lnk" href="{{ it['url'] }}" target="_blank" rel="noopener">{{ word('dash.open_resource') }}</a>{% endif %}
         </div>
       </div>

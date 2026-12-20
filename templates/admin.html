@@ -32,11 +32,12 @@
     <div style="display:flex;gap:9px;flex-wrap:wrap">
       <a class="btn sm ghost" href="#edit-wording" data-start-editor>{{ word('admin.site_wording') }}</a>
       <a class="btn sm ghost" href="{{ url_for('admin_insights') }}">{{ word('admin.insights') }}</a>
-      <button class="btn sm gold" onclick="document.getElementById('newplan').style.display='block';this.style.display='none'">{{ word('admin.new_plan') }}</button>
+      <button id="open-plan" class="btn sm gold" onclick="document.getElementById('newplan').style.display='block';this.style.display='none'">{{ word('admin.new_plan') }}</button>
     </div>
   </div>
 
   <div class="card pad" id="newplan" style="display:{{ 'block' if draft else 'none' }};margin-bottom:18px">
+    <button class="btn ghost sm" onclick="document.getElementById('newplan').style.display='none';document.getElementById('open-plan').style.display=''">← {{ word('live.cancel') }}</button>
     <h3 class="serif" style="font-size:18px;margin-bottom:18px">{{ word('admin.create_a_growth_plan') }}</h3>
     <p class="sub">{{ word('admin.choose_a_future_start_date_to_publish_auto') }}</p>
     {% if draft %}<script type="application/json" id="duplicate-data">{{ draft|tojson }}</script>
@@ -145,7 +146,7 @@
           background:linear-gradient(150deg,rgba(217,86,61,.95),rgba(154,47,28,.95));
           color:#ffffff;display:grid;place-items:center;font-weight:700;font-size:15px;
           box-shadow:0 0 0 1px rgba(200,68,44,.3)">
-          {{ m['name'][0] }}
+          {% if m.id in photos %}<img alt="" class="portrait" width="40" height="40" src="{{ url_for('avatar',uid=m.id) }}">{% else %}{{ m['name'][0] }}{% endif %}
         </div>
         <div style="min-width:0">
           <b style="font-size:15px">{{ m['name'] }}</b>
@@ -153,6 +154,7 @@
         </div>
       </div>
       <div style="display:flex;gap:26px;flex-wrap:wrap;align-items:center">
+        <a class="btn ghost sm" href="{{ url_for('inbox',peer=m.id) }}">{{ word('live.message') }}</a>
         {% for s in entry.plans %}
           <div style="min-width:150px">
             <div class="dim" style="font-size:10px;text-transform:uppercase;letter-spacing:.1em;font-weight:700">{{ s.title|truncate(20) }}</div>

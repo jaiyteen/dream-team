@@ -17,25 +17,25 @@
     {{ word('board.sub') if user.role=='admin' else word('team.celebrate_team_check_ins_together_your_ind') }}
   </p>
 
+  <p class="notice">{{ plan.title if plan }} · {{ word("live.rule") }}</p>
   <!-- ══ TODAY ══ -->
   <div class="today-card">
     <div class="tc-glow"></div>
     <div class="tc-in">
       <div>
         <div class="eyebrow" style="color:var(--gold)">{{ word('board.today_eyebrow') }} · {{ data.today_str }}</div>
+        {% if data.total_members %}
         <div class="tc-big">
           <b>{{ data.today_logged }}</b><span class="dim"> / {{ data.total_members }}</span>
         </div>
         <div class="dim" style="font-size:12.5px;margin-top:2px">{{ word('board.logged_line') }}</div>
+        {% else %}<h2 class="serif">{{ status_word('Rest day') }}</h2>{% endif %}
       </div>
       <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
         {% if me and me.logged_today %}
           <span class="done-badge">{{ word('board.logged_badge') }}</span>
-        {% else %}
-          <form method="post" action="{{ url_for('checkin') }}">
-            <input type="hidden" name="next" value="{{ request.full_path }}">
-            <button class="btn gold">{{ word('board.log_btn') }}</button>
-          </form>
+        {% elif me %}
+          <a class="btn gold" href="{{ url_for('dashboard') }}">{{ word('live.today') }}</a>
         {% endif %}
       </div>
     </div>
@@ -43,13 +43,28 @@
     {% if user.role != 'admin' %}
   </div>
   <div class="card pad" style="margin-top:18px">
+    {% if me.rank %}
+    <div class="eyebrow">{{ word('live.rank') }}</div>
+    <h2 class="serif" style="margin:12px 0">#{{ me.rank }} / {{ data.participants }} · {{ me.pct }}%</h2>
+    <p class="dim" style="margin-bottom:24px">{{ word('board.rank_p',rich=true) }}</p>
+    {% endif %}
     <div class="eyebrow">{{ word('team.your_streak') }}</div>
     <h2 class="serif" style="margin:12px 0">{{ streak }} {{ word('team.scheduled_day') if streak==1 else word('team.scheduled_days') }} {{ word('team.on_time') }}</h2>
     <a class="btn ghost sm" href="{{ url_for('history') }}">{{ word('team.my_history') }}</a>
   </div>
+    <div class="card pad" style="margin-top:18px">
+      <h3 style="font-size:15px;margin-bottom:8px">{{ word('board.vis_h') }}</h3>
+      <p class="dim" style="font-size:12.5px;line-height:1.7;margin:0 0 12px">
+        {% if me.opt_in %}{{ word('board.vis_on') }}{% else %}{{ word('board.vis_off') }}{% endif %}
+      </p>
+      <form method="post" action="{{ url_for('leaderboard_visibility') }}">
+        <input type="hidden" name="opt_in" value="{{ '0' if me.opt_in else '1' }}">
+        <button class="btn ghost sm">{{ word('board.hide_btn') if me.opt_in else word('board.show_btn') }}</button>
+      </form>
+    </div>
     {% else %}
     <!-- who has / hasn't -->
-    <div class="tc-strip">
+    {% if data.total_members %}<div class="tc-strip">
       <div class="tc-col">
         <div class="tc-lbl ok">{{ word('board.col_logged') }}</div>
         <div class="tc-names">
@@ -63,7 +78,7 @@
       <div class="tc-col">
         <div class="tc-lbl quiet">{{ word('board.col_notyet') }}</div>
         <div class="tc-names">
-          {% for b in data.board if not b.logged_today %}
+          {% for b in data.board if b.due and not b.logged_today %}
             <span class="chip-name quiet {{ 'you' if b.is_you }}">{{ b.initial }} {{ b.name.split()[0] }}</span>
           {% else %}
             <span class="dim" style="font-size:12.5px">{{ word('board.everyone') }}</span>
@@ -71,6 +86,7 @@
         </div>
       </div>
     </div>
+    {% endif %}
   </div>
 
   <!-- ══ BOARD ══ -->
@@ -92,7 +108,7 @@
         </div>
 
         <div class="who">
-          <div class="ava {{ 'me' if b.is_you }}">{{ b.initial }}</div>
+          {% if b.id in photos %}<img alt="" width="34" height="34" class="portrait" src="{{ url_for('avatar',uid=b.id) }}">{% else %}<div class="ava {{ 'me' if b.is_you }}">{{ b.initial }}</div>{% endif %}
           <div style="min-width:0">
             <div class="nm">{{ b.name }}{% if b.is_you %} <span class="you-tag">{{ word('board.you_tag') }}</span>{% endif %}</div>
             <div class="sub-l">
@@ -127,16 +143,6 @@
     <div class="card pad">
       <h3 style="font-size:15px;margin-bottom:8px">{{ word('board.rank_h') }}</h3>
       <p class="dim" style="font-size:12.5px;line-height:1.7;margin:0">{{ word('board.rank_p',rich=true) }}</p>
-    </div>
-    <div class="card pad">
-      <h3 style="font-size:15px;margin-bottom:8px">{{ word('board.vis_h') }}</h3>
-      <p class="dim" style="font-size:12.5px;line-height:1.7;margin:0 0 12px">
-        {% if my_opt_in %}{{ word('board.vis_on') }}{% else %}{{ word('board.vis_off') }}{% endif %}
-      </p>
-      <form method="post" action="{{ url_for('leaderboard_visibility') }}">
-        <input type="hidden" name="opt_in" value="{{ '0' if my_opt_in else '1' }}">
-        <button class="btn ghost sm">{{ word('board.hide_btn') if my_opt_in else word('board.show_btn') }}</button>
-      </form>
     </div>
   </div>
 

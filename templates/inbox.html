@@ -1,0 +1,30 @@
+{% extends 'base.html' %}
+{% block title %}{{ c('live.messages') }}{% endblock %}
+{% block body %}
+<div class="wrap personal">
+  <h1 class="serif page-h">{{ word('live.messages') }}</h1>
+  <div id="conversations">
+    {% if contacts|length > 1 or user.role=='admin' %}
+    <div class="people">
+      {% for p in contacts %}
+        <a href="{{ url_for('inbox',peer=p.id) }}" class="btn sm {{ 'gold' if contact==p else 'ghost' }}">{{ p.name }}{% if p.unread %} ({{ p.unread }}){% endif %}</a>
+      {% else %}<p>{{ word('live.empty') }}</p>{% endfor %}
+    </div>
+    {% endif %}
+    {% if contact %}
+      <h2 class="serif">{% if contact.id in photos %}<img width="42" height="42" alt="" class="portrait" src="{{ url_for('avatar',uid=contact.id) }}"> {% endif %}{{ contact.name }}</h2>
+      <div id="thread" role="log">
+        {% for msg in thread %}
+          <div class="bubble {{ 'mine' if msg.sender==user.id }}">{{ msg.body }}<small>{{ msg.sent.strftime('%d %b · %H:%M UTC') }}</small></div>
+        {% else %}<p class="dim">{{ word('live.empty') }}</p>{% endfor %}
+      </div>
+    {% endif %}
+  </div>
+  {% if contact %}
+    <form method="post" action="{{ url_for('inbox',peer=contact.id) }}" class="stack">
+      <textarea name="body" rows="3" required maxlength="3000" aria-label="{{ c('live.reply') }}" {{ placeholder('live.reply') }}></textarea>
+      <button class="btn gold">{{ word('live.send') }}</button>
+    </form>
+  {% endif %}
+</div>
+{% endblock %}

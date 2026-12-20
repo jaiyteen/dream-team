@@ -133,7 +133,7 @@
       <h3 class="serif" style="font-size:20px">{{ word('plan.close_h') }}</h3>
       <p class="sub" style="font-size:13.5px;margin-top:5px">{{ word('plan.close_p') }}</p>
     </div>
-    <a class="btn gold" href="{{ url_for('review') }}">{{ word('plan.close_btn') }}</a>
+    <a class="btn gold" href="{{ url_for('dashboard') }}">{{ word('plan.close_btn') }}</a>
   </div>
 {% endif %}
 </div>
@@ -165,8 +165,7 @@
 {% block scripts %}
 <script>
 (function(){
-  var lastPct = {{ view.pct if view else 0 }};
-  var milestones = [25,50,75,100];
+
 
   document.querySelectorAll('.tick').forEach(function(btn){
     btn.addEventListener('click', function(){
@@ -196,12 +195,9 @@
           if (cnt) cnt.textContent = v.done;
         });
 
-        if (window.celebrate) {
-          milestones.forEach(function(m){
-            if (lastPct < m && data.plan_pct >= m) window.celebrate();
-          });
-        }
-        lastPct = data.plan_pct;
+        const week = btn.closest('.week');
+        week.querySelector('.week-h .n:last-child').textContent =
+          week.querySelectorAll('.tick.on').length+' / '+week.querySelectorAll('.tick').length;
       })
       .catch(function(){ window.toast(uiWords.failure, 'error'); })
       .finally(function(){ btn.disabled = false; });

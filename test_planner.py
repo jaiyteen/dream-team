@@ -12,6 +12,10 @@ class PlannerTest(unittest.TestCase):
         days = [self.day, dict(question="", tasks=[])]
         self.assertEqual(validate_days(days, 2), days)
 
+    def test_video(self):
+        self.task.update(kind="video",title="Watch",url="https://example.org/leadership.mp4")
+        self.assertEqual(validate_days([self.day],1)[0]["tasks"][0]["kind"],"video")
+
     def test_invalid_schedule(self):
         for days in ([], [self.day] * 2, [{"question": "", "tasks": [None]}]):
             with self.subTest(days=days), self.assertRaises(ValueError):

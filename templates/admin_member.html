@@ -7,7 +7,7 @@
   <!-- header -->
   <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:18px;flex-wrap:wrap;margin-top:14px">
     <div style="display:flex;align-items:center;gap:15px;min-width:0">
-      <div class="ava-lg">{{ m.user['name'][0] }}</div>
+      {% if m.user.id in photos %}<img alt="" class="portrait" width="60" height="60" src="{{ url_for('avatar',uid=m.user.id) }}">{% else %}<div class="ava-lg">{{ m.user['name'][0] }}</div>{% endif %}
       <div style="min-width:0">
         <div class="eyebrow">{{ word('admin_member.member_insight') }}</div>
         <h1 class="serif page-h" style="font-size:clamp(26px,3.6vw,36px)">{{ m.user['name'] }}</h1>

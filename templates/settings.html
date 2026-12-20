@@ -1,0 +1,16 @@
+{% extends 'base.html' %}
+{% block title %}{{ c('live.settings') }}{% endblock %}
+{% block body %}
+<div class="wrap personal">
+  <h1 class="serif page-h">{{ word('live.settings') }}</h1>
+  <form method="post" enctype="multipart/form-data" class="card pad stack">
+    {% if user.id in photos %}
+      <img class="portrait" width="100" height="100" src="{{ url_for('avatar',uid=user.id) }}" alt="">
+      <label><input type="checkbox" name="remove" style="width:auto"> {{ word('live.remove') }}</label>
+    {% endif %}
+    <label>{{ word('live.name') }}<input name="name" value="{{ user.name }}" required maxlength="80"></label>
+    <label>{{ word('live.photo') }}<input type="file" name="photo" accept="image/png,image/jpeg,image/webp"></label>
+    <button class="btn gold">{{ word('live.save') }}</button>
+  </form>
+</div>
+{% endblock %}

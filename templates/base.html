@@ -209,26 +209,48 @@
 <script defer src="/static/growth.js"></script>
 <link rel="stylesheet" href="/static/site.css">
 <script>const uiWords = {{ browser_words()|tojson }};</script>
+<link rel="stylesheet" href="/static/live.css">
 </head>
 <body data-page="{{ request.endpoint }}">
 {% if user %}
 <header class="top">
   <div class="wrap top-in">
-    <a class="brand" href="{{ url_for('dashboard') }}"><span class="mark"><img src="{{ url_for('static', filename='mark.svg') }}" alt="" width="26" height="26"></span><span>{{ word('base.dream_team') }}<span class="brand-dot">·</span><span class="brand-sub">{{ word('brand.sub') }}</span></span></a>
+    <a aria-label="{{ c('base.dream_team') }}" class="brand" href="{{ url_for('dashboard') }}"><span class="mark"><img src="{{ url_for('static', filename='mark.svg') }}" alt="" width="26" height="26"></span><span>{{ word('base.dream_team') }}<span class="brand-dot">·</span><span class="brand-sub">{{ word('brand.sub') }}</span></span></a>
     <nav class="nav">
       <a href="{{ url_for('dashboard') }}" class="{{ 'on' if request.endpoint=='dashboard' }}">{{ word('nav.today') }}</a>
       <a href="{{ url_for('full_plan') }}" class="{{ 'on' if request.endpoint=='full_plan' }}">{{ word('nav.plan') }}</a>
       <a href="{{ url_for('team') }}" class="{{ 'on' if request.endpoint=='team' }}">{{ word('nav.board') }}</a>
-      <a href="{{ url_for('review') }}" class="{{ 'on' if request.endpoint=='review' }}">{{ word('nav.review') }}</a>
-      <a href="{{ url_for('hub') }}" class="{{ 'on' if request.endpoint=='hub' }}">{{ word('base.tools') }}</a>
-      {% if user['role']=='admin' %}
-      <a href="{{ url_for('admin_home') }}" class="{{ 'on' if request.endpoint and request.endpoint.startswith('admin') }}">{{ word('nav.admin') }}</a>
-      {% endif %}
-      <span class="who">{{ user['name'].split()[0] }}</span>
-      <a href="{{ url_for('logout') }}" class="btn ghost sm">{{ word('nav.logout') }}</a>
+      {% if user.role=='admin' %}<a class="desktop-admin" href="{{ url_for('admin_home') }}">{{ word('nav.admin') }}</a>{% endif %}
     </nav>
+    <details id="more">
+      <summary aria-label="{{ c('live.menu') }}">☰<i hidden></i></summary>
+      <div class="drawer">
+        <strong>{% if user.id in photos %}<img class="portrait" width="36" height="36" src="{{ url_for('avatar',uid=user.id) }}" alt="">{% endif %} {{ user.name }}</strong>
+        {% if user.role=='admin' %}<a href="{{ url_for('admin_home') }}">{{ word('nav.admin') }}</a>{% endif %}
+        <a href="{{ url_for('inbox') }}">{{ word('live.messages') }}</a>
+        <a href="{{ url_for('review') }}">{{ word('nav.review') }}</a>
+        <a href="{{ url_for('hub') }}">{{ word('base.tools') }}</a>
+        <a href="{{ url_for('settings') }}">{{ word('live.settings') }}</a>
+        <a href="{{ url_for('logout') }}">{{ word('nav.logout') }}</a>
+      </div>
+    </details>
   </div>
 </header>
+{% if not preview_page %}
+<div class="updates wrap" aria-live="polite">
+  {% for topic,target in [('messages','inbox'),('posts','hub'),('progress','accountability'),('feedback','review'),('plan','dashboard')] %}
+    {% if topic!='progress' or user.role=='admin' %}
+      <a class="alert-link" data-topic="{{ topic }}" href="{{ url_for(target) }}" hidden>{{ word('live.' ~ topic) }} ↗</a>
+    {% endif %}
+  {% endfor %}
+  <a class="alert-link" id="refresh" href="{{ request.full_path }}" hidden>{{ word('live.refresh') }}</a>
+</div>
+<script id="live" type="application/json" data-url="{{ url_for('updates') }}">{{ live|tojson }}</script>
+<script src="/static/live.js" defer></script>
+{% if user.role=='admin' and request.endpoint!='admin_home' %}
+<div class="wrap" style="margin-top:16px"><a class="btn ghost sm" href="{{ url_for('admin_home') }}">← {{ word('live.back') }}</a></div>
+{% endif %}
+{% endif %}
 {% endif %}
 
 <main>

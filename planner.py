@@ -3,6 +3,7 @@ from urllib.parse import urlsplit
 
 KIND_META = {
     "book": {"label": "Book reading", "icon": "📖", "order": 1},
+    "video": {"label": "Video", "icon": "🎬", "order": 7},
     "audio": {"label": "Audio", "icon": "🎧", "order": 2},
     "activity": {"label": "Activity", "icon": "✅", "order": 3},
     "bible": {"label": "Bible reading", "icon": "📜", "order": 4},

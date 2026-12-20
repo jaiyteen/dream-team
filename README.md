@@ -183,7 +183,8 @@ up without you having to open their page. Members who joined recently read
 - `progress` — keyed `(user_id, item_id)` with a **UNIQUE constraint**, so a
   tick belongs to exactly one person.
 - `reviews` — one per `(user, plan, day)`.
-- `checkins` — the daily "I showed up" log that feeds streaks and the board.
+- `checkins` — legacy records only. Completion comes from activities and daily reviews.
+- `direct_messages`, `updates`, `photos` — private threads, notification state and resized profile photos.
 
 Every query filters by the acting user; admin routes are role-gated, and
 `/toggle` re-verifies plan membership before writing.
@@ -198,8 +199,10 @@ Every query filters by the acting user; admin routes are role-gated, and
 | `/join/<token>` | Invite claim page (new leaders) |
 | `/dashboard` | **Today** — today's reading, audio, activity, daily review |
 | `/plan` | Full season, day by day |
-| `/team` | The Board — standings, streaks, who logged today |
-| `/review` | All your reviews |
+| `/team` | Leaderboard — private rank, streaks and team totals |
+| `/review` | Daily reviews, extra journal entries and feedback |
+| `/messages` | Private owner and member conversations |
+| `/settings` | Edit your own name and profile photo |
 | `/admin` | Plan owner: create plans, add items, assign members |
 
 ## Daily growth plans
@@ -229,6 +232,16 @@ Run `python -m unittest test_planner` for schedule validation tests.
   an on-time streak. Late work counts toward progress. History begins on the
   member's assignment date. Use **Catch up & history** for earlier work.
   End dates stop new daily work. Archiving also closes catch-up.
+- **Leaderboard** ranks by the percentage of scheduled days completed so far,
+  using completed days to break ties. Members see only their own rank and
+  team totals. The owner can see named results. Unticking a task removes
+  credit for that day. Optional journal entries never count.
+- **Video** accepts resource links. Direct HTTPS MP4 and WebM links also play
+  on Today. Upload videos to a host accessible to your team.
+- **Messages** connects each leader privately with the owner. Open pages
+  check for new messages, updates and feedback every five seconds while visible.
+  Alerts are in-app only. Choose **Settings** from the menu to update a display
+  name or photo (JPEG, PNG or WebP up to 4 MB and 24 megapixels).
 - **Journal** includes daily answers, weekly entries and private owner feedback.
   **Tools** includes private goals, announcements, HTTPS links to hosted
   resources and a 30/60-minute prayer timer. The timer stores its deadline
