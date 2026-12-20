@@ -1,6 +1,24 @@
 """Editable UI strings, grouped by screen. Keys are stable database identifiers."""
 
 PAGES = {
+    'phone': {
+        'phone.title': 'Phone notifications',
+        'phone.intro': 'Choose alerts for this device, even when Dream Team is closed. Message text stays private.',
+        'phone.messages': 'Private messages',
+        'phone.announcements': 'Team announcements',
+        'phone.reminders': 'Daily reminder for unfinished days · 06:00 UTC',
+        'phone.pending': 'Daily reminders are waiting for server setup.',
+        'phone.enable': 'Enable notifications',
+        'phone.save': 'Save notification choices',
+        'phone.disable': 'Turn off on this device',
+        'phone.enabled': 'Notifications are on for this device.',
+        'phone.off': 'Notifications are off for this device.',
+        'phone.apple': 'On iPhone or iPad with iOS 16.4 or later, open this site in Safari, tap Share, choose Add to Home Screen, then open Dream Team from its icon.',
+        'phone.denied': 'Allow notifications in your browser or phone settings, then try again.',
+        'phone.unsupported': 'Open Dream Team in a browser that supports Web Push over HTTPS.',
+        'phone.error': 'Could not save notifications. Check your connection and try again.',
+        'phone.choose': 'Choose at least one alert.',
+    },
     'live': {
         'live.rank': 'Your rank',
         'live.watch': 'Watch the leadership session',

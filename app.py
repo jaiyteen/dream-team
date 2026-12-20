@@ -11,6 +11,7 @@ Data-isolation model:
 """
 
 import json
+import phone_push
 import os
 import re
 import secrets
@@ -352,6 +353,8 @@ CREATE TABLE IF NOT EXISTS resets (
 );
 """
 
+
+SCHEMA += phone_push.SCHEMA
 
 def _columns(db, table):
     rows = db.execute(
@@ -1164,6 +1167,7 @@ def register():
     db.execute("UPDATE invites SET used_at=CURRENT_TIMESTAMP WHERE id=%s", (invite["id"],))
     db.commit()
 
+    unlink_phone(uid)
     session["user_id"] = uid
     user_row = db.execute("SELECT * FROM users WHERE id=%s", (uid,)).fetchone()
     flash(c('messages.welcome_to_the_dream_team_name').replace('{name}', str(name.split()[0])), "ok")
@@ -1180,6 +1184,7 @@ def login():
             flash(c('messages.this_account_has_been_removed_from_the_tea'),
                   "error")
             return redirect(url_for("landing"))
+        unlink_phone(u["id"])
         session.clear()
         session["user_id"] = u["id"]
         return redirect(f"/dashboard?t={issue_token(u)}")
@@ -1226,6 +1231,7 @@ def demo_login(role):
     if not u:
         flash(c('messages.no_demo_account_available'), "error")
         return redirect(url_for("landing"))
+    unlink_phone(u["id"])
     session.clear()
     session["user_id"] = u["id"]
     # signed token keeps the session alive even when cookies are blocked
@@ -1258,6 +1264,7 @@ def healthz():
 
 @app.route("/logout")
 def logout():
+    unlink_phone()
     session.clear()
     return redirect(url_for("landing"))
 
@@ -1711,6 +1718,7 @@ def inbox():
             abort(400)
         db.execute("INSERT INTO direct_messages(sender,recipient,body) VALUES (%s,%s,%s)",(uid,peer,body))
         db.commit()
+        notify_phones("messages",peer)
         return redirect(_url_for_carrying_identity("inbox",peer=peer))
     thread = []
     if contact:
@@ -1724,6 +1732,63 @@ def inbox():
     return render_template("inbox.html",user=u,contacts=contacts,contact=contact,thread=thread)
 
 
+def unlink_phone(next_user=None):
+    device = request.cookies.get("push_device")
+    if device:
+        db = get_db()
+        db.execute("DELETE FROM push_devices WHERE device=%s AND user_id IS DISTINCT FROM %s",
+                   (device,next_user))
+        db.commit()
+
+
+def notify_phones(topic, recipient=None):
+    # The message or announcement is already committed. A push outage must
+    # never encourage someone to resubmit the same content.
+    try:
+        phone_push.send(get_db(),topic,recipient)
+    except Exception:
+        app.logger.error("Could not dispatch %s notifications",topic)
+
+
+@app.post("/phone")
+@login_required
+def phone():
+    if not request.is_json or request.headers.get("Sec-Fetch-Site")=="cross-site":
+        abort(403)
+    uid = current_user()["id"]
+    db = get_db()
+    data = request.get_json()
+    if data == {"disable":True}:
+        unlink_phone()
+        result = jsonify(enabled=False)
+        result.delete_cookie("push_device")
+        return result
+    try:
+        endpoint, keys, topics = phone_push.validate(data)
+    except (TypeError,ValueError):
+        abort(400)
+    device = request.cookies.get("push_device") or secrets.token_urlsafe(32)
+    db.execute("DELETE FROM push_devices WHERE device=%s AND endpoint<>%s",(device,endpoint))
+    db.execute("""INSERT INTO push_devices(endpoint,user_id,device,keys_json,topics)
+        VALUES (%s,%s,%s,%s,%s) ON CONFLICT(endpoint) DO UPDATE SET
+        device=excluded.device,user_id=excluded.user_id,keys_json=excluded.keys_json,
+        topics=excluded.topics""",(endpoint,uid,device,keys,topics))
+    db.commit()
+    result = jsonify(enabled=True)
+    result.set_cookie("push_device",device,httponly=True,secure=request.is_secure,
+                      samesite="Lax",max_age=31536000)
+    return result
+
+
+@app.get("/cron/reminders")
+def daily_reminders():
+    secret = os.getenv("CRON_SECRET")
+    if not secret or not secrets.compare_digest(request.headers.get("Authorization",""),"Bearer "+secret):
+        abort(401)
+    phone_push.send(get_db(),"reminders")
+    return "",204,{"Cache-Control":"no-store"}
+
+
 @app.route("/settings",methods=["GET","POST"])
 @login_required
 def settings():
@@ -1731,7 +1796,10 @@ def settings():
     from PIL import Image, ImageOps
     u = current_user()
     if request.method=="GET":
-        return render_template("settings.html",user=u)
+        device = fetch_one("SELECT topics FROM push_devices WHERE user_id=%s AND device=%s",
+                           (u["id"],request.cookies.get("push_device")))
+        return render_template("settings.html",user=u,push_key=phone_push.public_key(get_db()),
+                               topics=device["topics"] if device else [],cron_ready=bool(os.getenv("CRON_SECRET")))
     if request.headers.get("Sec-Fetch-Site")=="cross-site":
         abort(403)
     name = request.form.get("name","").strip()
@@ -2297,6 +2365,8 @@ def hub():
         if action in ("announcement","resource","unpublish"):
             signal(db,"posts",role="member")
         db.commit()
+        if action=="announcement" and not item:
+            notify_phones("announcements")
         return redirect(url_for("hub"))
     goals = db.execute("SELECT * FROM goals WHERE user_id=%s ORDER BY done,id DESC", (u["id"],)).fetchall()
     posts = db.execute("SELECT * FROM team_posts ORDER BY id DESC").fetchall()

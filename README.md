@@ -287,3 +287,25 @@ Member answers and private goals are separate from the wording editor.
 
 The original copy catalogue lives in app.py. Additional labels and browser
 messages live in wording.py. Keep database keys stable when updating defaults.
+
+### Phone notifications
+
+Deploy over HTTPS. Vercel runs `/cron/reminders` once daily at 06:00 UTC
+(the invocation can fall anywhere in that hour on Hobby). Before deploying,
+set `CRON_SECRET` in Vercel's Production environment to a random value
+such as the output of `openssl rand -hex 32`. Keep it out of the repository.
+Vercel sends the bearer token automatically. Without it the route returns
+401 and only immediate message and announcement alerts work.
+
+Each phone must opt in from Settings. On iOS/iPadOS 16.4 or newer, first
+use Safari's Share → Add to Home Screen, then open the installed app.
+Choose the alerts for this device. Logging out unlinks the phone.
+A private message alerts its recipient. Publishing a new announcement
+alerts subscribed active members. Reminders only go to members with a
+pending scheduled day, once per device per UTC day. Notification previews
+never contain private message bodies or review answers.
+
+The app generates the VAPID key pair once in PostgreSQL. Protect the
+push_identity and push_devices tables and backups as secrets. Delivery
+uses the browser's push service. Expired subscriptions are removed on
+404 or 410. Delivery is best effort and depends on phone settings.

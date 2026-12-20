@@ -200,3 +200,54 @@ class GrowthFlow(unittest.TestCase):
         self.assertEqual(self.owner.get("/photos/2").status_code,404)
         db.execute("UPDATE plans SET start_date=current_date::text WHERE id=2")
         self.assertIn(b"Future",self.member.get("/dashboard").data)
+        self.check_push()
+
+    def check_push(self):
+        import phone_push
+        import requests
+        from cryptography.hazmat.primitives import serialization
+        from cryptography.hazmat.primitives.asymmetric import ec
+        import base64
+        public = ec.generate_private_key(ec.SECP256R1()).public_key().public_bytes(
+            serialization.Encoding.X962,serialization.PublicFormat.UncompressedPoint)
+        device = dict(endpoint="https://web.push.apple.com/demo",
+                      keys=dict(p256dh=base64.urlsafe_b64encode(public).decode().rstrip("="),
+                                auth=secrets.token_urlsafe(16)),
+                      topics=list(phone_push.TOPICS))
+        self.assertEqual(self.member.post("/phone",json=dict(device,endpoint="https://example.org")).status_code,400)
+        self.assertEqual(self.member.post("/phone",json=device).status_code,200)
+        self.assertIn(b'data-active="yes"',self.member.get("/settings").data)
+        response = requests.Response()
+        response.status_code = 201
+        response._content = b""
+        with patch.object(phone_push.PushSession,"post",return_value=response) as post:
+            self.owner.post("/messages?peer=3",data=dict(body="Different recipient"))
+            self.assertFalse(post.called)
+            self.owner.post("/messages?peer=2",data=dict(body="Private message"))
+            self.assertEqual(post.call_count,1)
+            self.assertNotIn(b"Private message",post.call_args.kwargs["data"])
+            self.owner.post("/growth",data=dict(action="announcement",text="New announcement"))
+            self.assertEqual(post.call_count,2)
+            with patch.dict(os.environ,CRON_SECRET="test"):
+                cron = "/cron/reminders"
+                headers = {"Authorization":"Bearer test"}
+                self.assertEqual(self.owner.get(cron).status_code,401)
+                for _ in range(2):
+                    self.assertEqual(self.owner.get(cron,headers=headers).status_code,204)
+                self.assertEqual(post.call_count,3)
+                self.db.execute("UPDATE push_devices SET reminded=NULL")
+                self.db.execute("UPDATE plans SET status='archived'")
+                self.owner.get(cron,headers=headers)
+                self.assertEqual(post.call_count,3)
+            self.member.post("/phone",json=dict(device,topics=["messages"]))
+            self.owner.post("/growth",data=dict(action="announcement",text="Muted"))
+            self.assertEqual(post.call_count,3)
+            response.status_code = 410
+            self.owner.post("/messages?peer=2",data=dict(body="Expired"))
+            self.assertEqual(self.db.execute("SELECT count(*) FROM push_devices").fetchone()[0],0)
+            self.member.post("/phone",json=device)
+            self.member.post("/phone",json={"disable":True})
+            self.assertEqual(self.db.execute("SELECT count(*) FROM push_devices").fetchone()[0],0)
+            self.member.post("/phone",json=device)
+            self.member.get("/logout")
+            self.assertEqual(self.db.execute("SELECT count(*) FROM push_devices").fetchone()[0],0)

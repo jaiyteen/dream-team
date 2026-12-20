@@ -12,5 +12,29 @@
     <label>{{ word('live.photo') }}<input type="file" name="photo" accept="image/png,image/jpeg,image/webp"></label>
     <button class="btn gold">{{ word('live.save') }}</button>
   </form>
+  <section id="phone" class="card pad stack" style="margin-top:20px" data-key="{{ push_key }}"
+           data-url="{{ url_for('phone') }}" data-active="{{ 'yes' if topics else 'no' }}">
+    <h2 class="serif">{{ word('phone.title') }}</h2>
+    <p class="dim">{{ word('phone.intro') }}</p>
+    <div id="phone-options" class="stack">
+      {% for topic in ['messages','announcements','reminders'] if user.role!='admin' or topic=='messages' %}
+        <label style="display:flex;align-items:center;gap:10px">
+          <input type="checkbox" style="width:18px;height:18px;margin:0" value="{{ topic }}"
+                 {% if not topics or topic in topics %}checked{% endif %}> {{ word('phone.' ~ topic) }}
+        </label>
+      {% endfor %}
+      {% if not cron_ready %}<p class="dim">{{ word('phone.pending') }}</p>{% endif %}
+      <button id="enable-phone" type="button" class="btn gold" disabled>
+        <span id="phone-enable">{{ word('phone.enable') }}</span><span id="phone-save" hidden>{{ word('phone.save') }}</span>
+      </button>
+    </div>
+    <div role="status">
+      {% for label in ['enabled','off','apple','denied','unsupported','error','choose'] %}
+        <p hidden data-phone="{{ label }}">{{ word('phone.' ~ label) }}</p>
+      {% endfor %}
+    </div>
+    <div id="phone-stop" hidden><button type="button" class="btn ghost">{{ word('phone.disable') }}</button></div>
+  </section>
+  <script defer src="/static/phone.js"></script>
 </div>
 {% endblock %}

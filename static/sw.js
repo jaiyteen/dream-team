@@ -7,3 +7,23 @@ self.addEventListener('fetch', event => {
       })));
   }
 });
+
+self.addEventListener('push', event => {
+  const notice = event.data.json();
+  event.waitUntil(self.registration.showNotification(notice.title, {
+    body: notice.body, tag: notice.tag, icon: '/static/icon192.png',
+    data: {path: notice.path}
+  }));
+});
+
+self.addEventListener('notificationclick', event => {
+  event.notification.close();
+  const path = event.notification.data?.path;
+  const target = ['/messages','/growth','/dashboard'].includes(path) ? path : '/dashboard';
+  event.waitUntil((async () => {
+    const open = await self.clients.matchAll({type:'window'});
+    const existing = open.find(client => new URL(client.url).pathname === target);
+    if (existing) return existing.focus();
+    return self.clients.openWindow(target);
+  })());
+});
