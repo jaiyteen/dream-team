@@ -10,6 +10,10 @@
   document.addEventListener('keydown', e => { if (e.key === 'Escape') menu.open = false; });
   document.querySelector('main').addEventListener('input', () => { dirty = true; });
   function badges() {
+    const count = state.messages?.[2] || 0;
+    const badge = document.querySelector('#unread-count');
+    badge.hidden = !count;
+    badge.textContent = count || '';
     let unread = false;
     document.querySelectorAll('[data-topic]').forEach(link => {
       link.hidden = !state[link.dataset.topic]?.[1];

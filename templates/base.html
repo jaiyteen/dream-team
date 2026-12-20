@@ -227,18 +227,28 @@
       <div class="drawer">
         <strong>{% if user.id in photos %}<img class="portrait" width="36" height="36" src="{{ url_for('avatar',uid=user.id) }}" alt="">{% endif %} {{ user.name }}</strong>
         {% if user.role=='admin' %}<a href="{{ url_for('admin_home') }}">{{ word('nav.admin') }}</a>{% endif %}
-        <a href="{{ url_for('inbox') }}">{{ word('live.messages') }}</a>
         <a href="{{ url_for('review') }}">{{ word('nav.review') }}</a>
-        <a href="{{ url_for('hub') }}">{{ word('base.tools') }}</a>
         <a href="{{ url_for('settings') }}">{{ word('live.settings') }}</a>
         <a href="{{ url_for('logout') }}">{{ word('nav.logout') }}</a>
       </div>
     </details>
   </div>
 </header>
+<nav class="shortcuts">
+  <a href="{{ url_for('hub') }}" {% if request.endpoint=='hub' %}aria-current="page"{% endif %}>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><path d="M14 17.5h7M17.5 14v7"/></svg>
+    {{ word('base.tools') }}
+  </a>
+  <a id="message-link" href="{{ url_for('inbox') }}" {% if request.endpoint=='inbox' %}aria-current="page"{% endif %}>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 19 3 22V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4v8a4 4 0 0 1-4 4Z"/><path d="M8 9h8M8 13h5"/></svg>
+    {{ word('live.messages') }}
+    {% set count = live.get('messages',[0,false,0])[2] %}
+    <b id="unread-count" aria-live="polite" {% if not count %}hidden{% endif %}>{{ count or '' }}</b>
+  </a>
+</nav>
 {% if not preview_page %}
 <div class="updates wrap" aria-live="polite">
-  {% for topic,target in [('messages','inbox'),('posts','hub'),('progress','accountability'),('feedback','review'),('plan','dashboard')] %}
+  {% for topic,target in [('posts','hub'),('progress','accountability'),('feedback','review'),('plan','dashboard')] %}
     {% if topic!='progress' or user.role=='admin' %}
       <a class="alert-link" data-topic="{{ topic }}" href="{{ url_for(target) }}" hidden>{{ word('live.' ~ topic) }} ↗</a>
     {% endif %}

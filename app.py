@@ -1670,11 +1670,15 @@ def signal(db, topic, *, recipient=None, role=None, plan=None):
 
 
 def live_state(uid):
-    rows = fetch_all("""SELECT topic,revision,unread FROM updates WHERE user_id=%s
-        UNION ALL SELECT 'messages',max(m.id),bool_or(NOT m.seen)
+    rows = fetch_all("""SELECT topic,revision,unread,0 AS unread_count FROM updates WHERE user_id=%s
+        UNION ALL SELECT 'messages',max(m.id),bool_or(NOT m.seen),count(*) FILTER (WHERE NOT m.seen)
         FROM direct_messages m JOIN users u ON u.id=m.sender AND u.active=1
         WHERE recipient=%s HAVING count(*)>0""",(uid,uid))
-    return {r["topic"]:[r["revision"],r["unread"]] for r in rows}
+    state = {r["topic"]: [r["revision"], r["unread"]] for r in rows}
+    for row in rows:
+        if row["topic"] == "messages":
+            state["messages"].append(row["unread_count"])
+    return state
 
 
 @app.get("/updates")
@@ -1791,7 +1795,7 @@ def page_words():
             db.commit()
             live[topic][1] = False
         if request.endpoint == "inbox" and "messages" in live:
-            live["messages"][1] = live_state(uid).get("messages",[0,False])[1]
+            live["messages"][1:] = live_state(uid).get("messages",[0,False,0])[1:]
         photos = {r["user_id"] for r in fetch_all("""SELECT user_id FROM photos JOIN users ON id=user_id
             WHERE %s OR role='admin' OR user_id=%s""",(owner,uid))}
     return dict(live=live,photos=photos,word=words.text, status_word=words.status, placeholder=words.placeholder,

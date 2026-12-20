@@ -28,3 +28,18 @@ body .personal{max-width:680px;padding-top:32px}
  body .top .mark img,body .top .mark{width:29px;height:29px}
  #more summary{width:32px}
 }
+
+/* Keep shortcuts within reach without covering the last form on a page. */
+html:has(.shortcuts){scroll-padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+body:has(.shortcuts):not(.word-editing){padding-bottom:calc(92px + env(safe-area-inset-bottom))}
+.shortcuts{position:fixed;z-index:55;inset:auto 0 0;display:flex;justify-content:space-between;padding:12px clamp(12px,3vw,30px) calc(12px + env(safe-area-inset-bottom));background:linear-gradient(transparent,#0c101bf5 48%);pointer-events:none}
+.shortcuts a{pointer-events:auto;position:relative;display:flex;gap:9px;align-items:center;justify-content:center;min-height:52px;max-width:35%;padding:9px 17px;border:1px solid #40516c;border-radius:20px;background:#1b273b;box-shadow:0 5px 18px #0006;color:var(--text);font-size:13px;font-weight:650;text-decoration:none;overflow-wrap:anywhere}
+.shortcuts svg{width:22px;height:22px;fill:none;stroke:var(--gold-lite);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.shortcuts a:is(:hover,[aria-current]){border-color:var(--gold);background:#352721}
+#unread-count{position:absolute;top:-7px;right:-6px;min-width:23px;padding:0 5px;border:2px solid var(--void);border-radius:99px;background:var(--gold);color:#251409;font:750 12px/20px system-ui;text-align:center}
+body:has(.shortcuts) #pencil{left:50%;right:auto;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom))}
+body.word-editing .shortcuts{bottom:calc(86px + env(safe-area-inset-bottom))}
+@media(max-width:600px){
+ .shortcuts a{flex-direction:column;gap:3px;font-size:11px;padding:7px 10px;min-width:72px;border-radius:16px}
+ body.word-editing .shortcuts{bottom:calc(145px + env(safe-area-inset-bottom))}
+}
