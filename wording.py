@@ -20,6 +20,7 @@ PAGES = {
         'phone.choose': 'Choose at least one alert.',
     },
     'live': {
+        'live.offline_ready': 'Saved for offline use',
         'live.rank': 'Your rank',
         'live.watch': 'Watch the leadership session',
         'live.rule': 'Finish all activities and submit all three review answers to log the day.',

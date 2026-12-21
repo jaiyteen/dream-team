@@ -40,8 +40,7 @@
 
   {% if selected %}
   {% set percent = ((d.done + (1 if d.has_review else 0))*100/(d.total+1))|int %}
-  <div id="news">
-<div class="quick"><strong id="daily-percent">{{ percent }}%</strong><span id="daily-count">{{ d.done }}/{{ d.total }} {{ word('controls.activities') }}</span> {{ word('dashboard.review') }} {{ word('controls.submitted') if d.has_review else word('controls.pending') }}</div>
+  <div class="quick" id="daily-summary" data-date="{{ today_str }}"><strong id="daily-percent">{{ percent }}%</strong><span id="daily-count">{{ d.done }}/{{ d.total }} {{ word('controls.activities') }}</span> {{ word('dashboard.review') }} <span id="review-state">{{ word('controls.submitted') if d.has_review else word('controls.pending') }}</span></div>
   <div class="bar"><i id="daily-bar" style="width:{{ percent }}%"></i></div>
   {% endif %}
   <!-- ══ SEVEN-DAY STRIP ══ -->
@@ -130,6 +129,7 @@
 
     {% if d.question %}<p style="margin-top:16px;color:var(--gold-lite)">{{ content_word('question',today.plan.id,d.question,today.day) }}</p>{% endif %}
     <form method="post" action="{{ url_for('day_review', day_no=today.day) }}" style="margin-top:18px">
+      <input type="hidden" name="revision" value="{{ d.review.revision if d.review else 0 }}">
       <input type="hidden" name="plan_id" value="{{ today.plan['id'] }}">
       {% for key,label,prompt in [('wins',word('dashboard.revelation'),word('dashboard.what_did_you_learn_today')),('application',word('dashboard.application'),word('dashboard.how_will_you_apply_this_in_your_life_and_l')),('challenges',word('dashboard.accountability'),word('dashboard.what_challenged_you_today'))] %}
         <div class="field">
@@ -228,16 +228,7 @@
 {% block scripts %}
 <script>
 (function(){
-  document.querySelectorAll('.tick').forEach(function(btn){
-    btn.addEventListener('click', function(){
-      var id = btn.dataset.id; btn.disabled = true;
-      fetch({{ url_for('toggle')|tojson }}, {method:'POST', headers:{'Content-Type':'application/json'},
-        body: JSON.stringify({item_id:id})})
-      .then(function(r){ if(!r.ok) throw new Error(); return r.json(); })
-      .then(function(data){
-        btn.classList.toggle('on', !!data.done);
-        var row=document.getElementById('item-'+id);
-        if(row) row.classList.toggle('done', !!data.done);
+  window.updateDaily = function(){
         const count = document.querySelectorAll('.task .tick.on').length;
         const total = document.querySelectorAll('.task .tick').length;
         const review = document.querySelector('.review-card.has') ? 1 : 0;
@@ -249,6 +240,19 @@
         badge.className = pct === 100 ? 'pill-ok' : 'pill-todo';
         const past = {{ (selected and selected.due|string != today_str)|default(false,true)|tojson }};
         badge.textContent = pct===100 ? (past ? uiWords.late : uiWords.ontime) : (past ? uiWords.missed : uiWords.pending);
+        return pct;
+  };
+  document.querySelectorAll('.tick').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var id = btn.dataset.id; btn.disabled = true;
+      fetch({{ url_for('toggle')|tojson }}, {method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({item_id:id})})
+      .then(function(r){ if(!r.ok) throw new Error(); return r.json(); })
+      .then(function(data){
+        btn.classList.toggle('on', !!data.done);
+        var row=document.getElementById('item-'+id);
+        if(row) row.classList.toggle('done', !!data.done);
+        const pct = window.updateDaily();
         if (pct===100 && window.celebrate) window.celebrate();
       })
       .catch(function(){ window.toast(uiWords.failure, 'error'); })

@@ -200,7 +200,48 @@ class GrowthFlow(unittest.TestCase):
         self.assertEqual(self.owner.get("/photos/2").status_code,404)
         db.execute("UPDATE plans SET start_date=current_date::text WHERE id=2")
         self.assertIn(b"Future",self.member.get("/dashboard").data)
+        self.check_offline()
         self.check_push()
+
+    def check_offline(self):
+        def headers():
+            return {"X-Owner":"2","X-Operation":secrets.token_hex(16)}
+        db=self.db
+        self.assertEqual(self.member.get("/dashboard").headers["X-Offline-Owner"],"2")
+        self.assertNotIn("X-Offline-Owner",self.member.get("/dashboard?t=private").headers)
+        self.assertNotIn("X-Offline-Owner",self.owner.get("/admin").headers)
+        self.owner.post("/messages?peer=2",data={"body":"Keep unread"})
+        self.member.get("/messages",headers={"X-Snapshot":"1"})
+        self.assertEqual(self.member.get("/updates").json["messages"][2],1)
+        key=headers()
+        for _ in range(2):
+            self.assertTrue(self.member.post("/messages?peer=1",headers=key,
+                                             data={"body":"Sent once"}).json["saved"])
+        self.assertEqual(db.execute("SELECT count(*) FROM direct_messages WHERE body='Sent once'").fetchone()[0],1)
+        self.assertEqual(self.other.post("/messages?peer=1",headers=key,data={"body":"Wrong"}).status_code,401)
+        for path,data in [("/review",dict(plan_id=1,wins="Journal retry")),
+                          ("/growth",dict(action="goal",text="Goal retry"))]:
+            key=headers()
+            for _ in range(2):
+                self.assertTrue(self.member.post(path,headers=key,data=data).json["saved"])
+        self.assertEqual(db.execute("SELECT count(*) FROM reviews WHERE wins='Journal retry'").fetchone()[0],1)
+        self.assertEqual(db.execute("SELECT count(*) FROM goals WHERE title='Goal retry'").fetchone()[0],1)
+        for _ in range(2):
+            self.assertEqual(self.member.post("/toggle",headers=headers(),
+                json={"item_id":3,"done":1}).json["done"],1)
+        self.member.post("/toggle",headers=headers(),json={"item_id":3,"done":0})
+        # The same offline edit must not overwrite a more recent answer.
+        data=dict(plan_id=1,revision=0,wins="Phone",application="Learn",challenges="Time")
+        key=headers()
+        reply=self.member.post("/day/3/review",headers=key,data=data)
+        self.assertEqual(reply.status_code,409)
+        self.assertNotEqual(reply.json["current"]["wins"],"Phone")
+        data["revision"]=reply.json["revision"]
+        for _ in range(2):
+            self.assertTrue(self.member.post("/day/3/review",headers=key,data=data).json["saved"])
+        self.assertEqual(db.execute("SELECT revision FROM reviews WHERE wins='Phone'").fetchone()[0],
+                         data["revision"]+1)
+
 
     def check_push(self):
         import phone_push

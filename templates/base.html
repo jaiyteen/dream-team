@@ -230,6 +230,7 @@
         <a href="{{ url_for('review') }}">{{ word('nav.review') }}</a>
         <a href="{{ url_for('settings') }}">{{ word('live.settings') }}</a>
         <a href="{{ url_for('logout') }}">{{ word('nav.logout') }}</a>
+        <small id="offline-ready" hidden style="padding:12px;color:var(--green)">✓ {{ word('live.offline_ready') }}</small>
       </div>
     </details>
   </div>
@@ -256,6 +257,14 @@
   <a class="alert-link" id="refresh" href="{{ request.full_path }}" hidden>{{ word('live.refresh') }}</a>
 </div>
 <script id="live" type="application/json" data-url="{{ url_for('updates') }}">{{ live|tojson }}</script>
+{% if session.get('user_id') == user.id %}
+<div class="wrap" id="sync-panel" data-owner="{{ user.id }}" hidden>
+  <div role="status" id="sync-status"></div>
+  <div id="sync-items"></div>
+</div>
+<script src="/static/outbox.js" defer></script>
+<script src="/static/offline.js" defer></script>
+{% endif %}
 <script src="/static/live.js" defer></script>
 {% if user.role=='admin' and request.endpoint!='admin_home' %}
 <div class="wrap" style="margin-top:16px"><a class="btn ghost sm" href="{{ url_for('admin_home') }}">← {{ word('live.back') }}</a></div>

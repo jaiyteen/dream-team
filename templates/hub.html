@@ -29,7 +29,7 @@
           <button class="btn gold sm" name="action" value="goal">{{ word('hub.add_goal') }}</button>
         </form>
         {% for g in goals %}
-        <form method="post" class="line">
+        <form method="post" class="line" data-done="{{ 1 if g.done else 0 }}">
           <input type="hidden" name="id" value="{{ g.id }}">
           <button class="btn ghost sm" name="action" value="toggle">{{ word('hub.done') if g.done else word('hub.mark_done') }}</button>
           <span style="{{ 'text-decoration:line-through' if g.done }}">{{ g.title }}</span>

@@ -43,3 +43,7 @@ body.word-editing .shortcuts{bottom:calc(86px + env(safe-area-inset-bottom))}
  .shortcuts a{flex-direction:column;gap:3px;font-size:11px;padding:7px 10px;min-width:72px;border-radius:16px}
  body.word-editing .shortcuts{bottom:calc(145px + env(safe-area-inset-bottom))}
 }
+#sync-panel{margin-block:12px;padding:14px 18px;background:#282338;color:var(--gold-lite);border:1px solid #624a42;border-radius:14px;font-size:14px;overflow-wrap:anywhere}
+#sync-items summary{cursor:pointer;padding-top:8px;color:var(--text)}
+#sync-items p{white-space:pre-wrap;color:var(--text-soft);line-height:1.6}
+#sync-items button{margin:6px 8px 0 0}

@@ -247,8 +247,29 @@ Run `python -m unittest test_planner` for schedule validation tests.
   resources and a 30/60-minute prayer timer. The timer stores its deadline
   locally on the device. It does not send notifications or check off tasks.
 - On HTTPS, install from **Tools** on supported browsers or use Add to Home
-  Screen. The app needs an internet connection. Private pages are not cached
-  by the service worker.
+  Screen. Open it online once on a trusted device so the service worker can
+  save Today, Full Plan, History, Journal, Leaderboard, Tools and Messages.
+  Look for **Saved for offline use** in the menu before disconnecting.
+  Previously visited day and conversation links are available once saved.
+  These private snapshots live in local browser storage. Signing out clears
+  the saved pages. Avoid shared devices and private browsing.
+
+### Offline work
+
+Use the normal controls for activities, daily reviews, journal entries,
+personal goals and private messages. Submit text before leaving the page.
+Pending changes are held in IndexedDB and are listed at the top of the
+page. Reconnecting syncs them automatically. Browsers with Background Sync
+may also send them after closing. Otherwise reopen the app online. After a
+session expires, sign back into the same account. Clearing browser data
+before syncing destroys unsent edits.
+
+The server records each operation ID with the write. Retries cannot create
+duplicate messages or flip an activity twice. When two devices change a
+review, compare both versions and choose whether to replace the server copy
+or discard the local change. Streaks and reports use server receipt time.
+Saved pages show the last online schedule. New days, admin publishing,
+account changes, sign-in and external resources require a connection.
 
 ### Before inviting real members
 

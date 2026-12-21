@@ -33,7 +33,7 @@
     plan: ['dashboard','full_plan','history','team'], board: ['team']
   };
   async function poll() {
-    if (busy || document.hidden || document.body.classList.contains('word-editing')) return;
+    if (!navigator.onLine || busy || document.hidden || document.body.classList.contains('word-editing')) return;
     busy = true;
     try {
       const response = await fetch(live.dataset.url, {cache:'no-store'});
